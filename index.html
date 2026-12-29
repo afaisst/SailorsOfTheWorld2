@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sailors of the World 2</title>
+  <link rel="stylesheet" href="./vendor/fonts/fredoka.css" />
+  <link rel="stylesheet" href="./css/play.css" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="hud" hidden>
+    <div id="left"><div id="goods" class="card"></div><div id="crew"></div></div>
+    <div id="scores" class="card"></div>
+    <div id="season" class="card"></div>
+    <div id="top"><div id="round"><div id="hint" class="card" tabindex="0" aria-describedby="goals"></div><div id="goals" class="card" role="tooltip"></div></div></div>
+    <div id="finish"></div>
+    <div id="side"><div id="notes"></div><div id="toasts" aria-live="polite"></div></div>
+    <button id="undo" type="button" title="Undo" aria-label="Undo" disabled></button>
+    <div id="picked" class="card" hidden></div>
+    <div id="bar" class="card"></div>
+    <canvas id="minimap" class="card" width="400" height="400" title="Click to look there"></canvas>
+    <div id="lens" class="card"></div>
+    <div id="tip" class="card" hidden></div>
+    <label id="debug"><span>Debug mode</span><input type="checkbox" autocomplete="off" /></label>
+  </div>
+  <div id="turn" hidden><div class="card"><h2></h2><p>Everybody else looks away.</p><button class="go" type="button">Show my map</button></div></div>
+  <div id="menu">
+    <form class="card">
+      <h1>Sailors of the World 2</h1>
+      <p>Settle the main island, then sail into the fog.</p>
+      <div id="mode" role="radiogroup" aria-label="How to play">
+        <label title="All players take turns at this computer."><input type="radio" name="mode" value="one" checked /><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>One computer</label>
+        <label title="Everybody plays at their own computer in the same WiFi."><input type="radio" name="mode" value="wifi" /><svg viewBox="0 0 24 24"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13.2a9 9 0 0 1 12 0M9.3 16.8a4 4 0 0 1 5.4 0M12 20v.01" /></svg>WiFi</label>
+      </div>
+      <div id="net" hidden></div>
+      <label id="many">Players <select id="count"><option>2</option><option>3</option><option>4</option></select></label>
+      <div id="kingdoms"></div>
+      <label>Map <select id="kind"></select></label>
+      <label>Islands <span class="slide"><small>few</small><input id="isles" type="range" min="0" max="1" step="0.1" value="0.5" /><small>many</small></span></label>
+      <label>Water in the land <span class="slide"><small>little</small><input id="water" type="range" min="0" max="1" step="0.1" value="0.5" /><small>much</small></span></label>
+      <label>Mountainous <span class="slide"><small>little</small><input id="mountains" type="range" min="0" max="1" step="0.1" value="0.5" /><small>much</small></span></label>
+      <label>High plateaus <span class="slide"><small>none</small><input id="upland" type="range" min="0" max="1" step="0.1" value="1" /><small>many</small></span></label>
+      <label>Points to win <input id="win" type="number" min="3" max="20" value="10" /></label>
+      <label>Bad weather <select id="weather"><option value="easy">easy</option><option value="medium" selected>medium</option><option value="hard">hard</option></select></label>
+      <label>World number <input id="seed" type="number" min="1" /></label>
+      <div id="world"><canvas id="chart" width="560" height="560"></canvas><p id="rule"></p>
+        <button id="resume" type="button" hidden>Continue the last game</button>
+        <button id="saved" type="button" hidden>Open a saved game</button>
+        <a id="maker" href="./map.html">Map maker</a></div>
+      <button class="go">Play!</button>
+      <button id="quit" type="button" hidden></button>
+      <p id="lost" role="alert" hidden>Sorry, this saved game can't be opened at the moment. Nothing in it was changed, and it is kept even if you start a new game.</p>
+    </form>
+  </div>
+  <div id="offline" role="alert" hidden>No connection to the host's computer. Trying again …</div>
+  <script type="module" src="./src/play/main.js"></script>
+</body>
+</html>

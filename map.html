@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sailors of the World 2 · Map maker</title>
+  <link rel="stylesheet" href="./vendor/fonts/fredoka.css" />
+  <link rel="stylesheet" href="./css/map.css" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div id="panel">
+    <a href="./">Play the game</a>
+    <button id="next">New world</button>
+    <label>Number <input id="seed" type="number" min="1" /></label>
+    <label>Map <select id="kind"><option value="islands">Islands</option><option value="continent">Continent</option><option value="mixed">Mixed</option><option value="old">First kind</option></select></label>
+    <label><span>New mountains</span> <input id="look" type="checkbox" /></label>
+    <label>Mountainous <input id="mountains" type="range" min="0" max="1" step="0.1" /></label>
+    <label>High plateaus <input id="upland" type="range" min="0" max="1" step="0.1" /></label>
+    <label>Season <select id="day"><option value="3">Spring</option><option value="9">Summer</option><option value="15">Fall</option><option value="20">Winter</option></select></label>
+    <label>Detail distance <input id="lod" type="range" min="0.3" max="3" step="0.1" value="1" /></label>
+    <button id="peak">Next mountain</button> <button id="plateau">Next plateau</button> <button id="cave">Next river cave</button>
+    <button id="slide">Avalanche</button>
+    <div hidden>
+    <label>Islands <select id="islands"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <label>Main island <span id="mainNote"></span> <input id="main" type="range" min="1" max="2" step="0.05" value="1" /></label>
+    <label>Island size <select id="size"><option>small</option><option>medium</option><option>large</option></select></label>
+    <label>Soft borders <input id="blend" type="range" min="0" max="6" step="1" /></label>
+    <label>Mountain height <input id="peaks" type="range" min="0.4" max="1.8" step="0.05" /></label>
+    </div>
+    <label>Graphics <select id="quality"><option value="high">High</option><option value="balanced" selected>Balanced</option><option value="fast">Fast</option></select></label>
+    <label><span>Rivers</span> <input id="rivers" type="checkbox" /></label>
+    <label><span>Cliffs</span> <input id="cliffs" type="checkbox" /></label>
+    <label><span>Rocks in the sea</span> <input id="rocks" type="checkbox" /></label>
+    <label><span>Show cells</span> <input id="grid" type="checkbox" /></label>
+    <label>Lens <select id="lens"><option value="">none</option><option value="owner">kingdoms</option><option value="yield">yields</option><option value="steep">no roads here</option><option value="height">height</option></select></label>
+    <p id="lensNote" hidden><i style="display:block;height:10px;border-radius:4px;background:linear-gradient(90deg,#f7e37a,#f4a22f,#e0561c,#c5251a)"></i>Yellow is low, red is high. Dark lines join places of the same height; the white line is where the snow of winter begins.</p>
+    <label>Clicking <select id="try"><option value="look" selected>only looks</option><option value="road">builds roads</option><option value="land">claims land</option><option value="grow">grows towns</option><option value="town">builds old towns</option><option value="harbor">builds harbors</option><option value="fish">builds fishing houses</option><option value="work">sends workers</option><option value="ride">sends riders</option><option value="cut">cuts wood, empties fishing grounds</option><option value="flood">floods a river</option><option value="weather">brings bad weather</option><option value="merchant">sends a merchant ship</option></select></label>
+    <div id="tryBox" hidden>
+      <label>Player <select id="player"><option value="0">Red</option><option value="1">Blue</option><option value="2">Yellow</option><option value="3">Purple</option></select></label>
+      <label id="reachRow">Reach <input id="reach" type="range" min="0.8" max="2.4" step="0.1" value="1.3" /></label>
+      <p id="tryNote"></p><button id="clear">Clear</button>
+    </div>
+    <p id="info"></p><p id="stats"></p>
+    <p>Drag to move · Shift + drag to turn (left, right) and tilt (up, down) · scroll to zoom</p>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

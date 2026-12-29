@@ -1,0 +1,27 @@
+# Only what the game needs is pushed. Everything below stays on this computer.
+
+# Working copies and older versions
+/next/
+/next-*/
+/old/
+
+# Pictures and notes from the development
+/docs/
+
+# Tests and trial pages
+/tests/
+/package.json
+/serve.py
+/sound.html
+/src/sound/demo.js
+/src/map/check.mjs
+
+# System files and local settings
+.DS_Store
+__pycache__/
+node_modules/
+*.log
+/.claude/
+
+# Games over WiFi, saved on the computer that runs the game
+/multiplayer/saved/

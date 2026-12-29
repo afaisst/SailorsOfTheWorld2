@@ -1,0 +1,116 @@
+// Taking things down again. Plain rules, no drawing.
+//
+// Half of what a thing cost comes back, every good rounded down. Upgrades go first, one per click: a story, a paid level of a silo, the stone of a road.
+// ROADS go in stretches: from one junction, town, harbor or workshop to the next. Their price counts in whole packs, as they were bought. The free starting roads (`free`) bring nothing.
+// WORKERS of a workshop or refinery go home and are free again. The worker on the top floor of a home moves away for good, so it has to be a free one.
+// Towns stay, and so do the silo levels they came with. Everything can be undone until the turn ends.
+import { WATER } from '../map/mapData.js';
+import { CORE, tileCells } from '../map/townPlan.js';
+import { NOBODY, claimSea } from './borders.js';
+import { ways, route, reroute } from './loads.js';
+import { sendHome } from './loyalty.js';
+import { BRIDGE, BRIDGE_STONE, BUILDINGS, BUILD_TURNS, COSTS, HARBOR, HOME_COST, PAVE_PACK, REFINERY_NAMES, ROAD_PACK, ROAD_REACH, TRADES, WATERS, siloCost } from './constants.js';
+
+const back = (cost) => Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.floor(n / 2)]).filter(([, n]) => n > 0));
+const cap = (s) => s[0].toUpperCase() + s.slice(1), list = (all) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
+const squares = (n) => `${n} ${n === 1 ? 'square' : 'squares'}`, FLOORS = ['', '', 'second', 'third'], link = (a, b) => (a < b ? `${a},${b}` : `${b},${a}`);
+
+/** What a click on this cell removes: { what, text, note, tiles: cells, refund: { wood: 1, … }, warning, blocker, act }, or null if nothing of the current player stands there. text: reads well after “Remove:”; note: a sentence on what happens then, warning: one on what is lost; blocker: one on why it can't be removed. act() does it. */
+function plan(game, cell) {
+  const { s, map } = game, { grid } = map, p = s.current; if (!game.active || !(cell >= 0)) return null;
+  const mine = (x) => x.player === p, near = (list, d) => list.filter((x) => mine(x) && (x.cell === cell || grid.distance(x.cell, cell) < d)).sort((a, b) => grid.distance(a.cell, cell) - grid.distance(b.cell, cell))[0];
+  const shops = s.workers.filter((w) => w.working || (w.build && w.target == null)), beside = (d) => { // what stands on this very square first, then what is so close that its house or jetty covers it
+    const shop = near(shops, d && 0.13), lamp = near(s.lighthouses, d && 0.15), port = near(s.harbors, d && 0.2) ?? (d ? s.harbors.find((h) => mine(h) && grid.distance(game.quayOf(h.id), cell) < 0.15) : null);
+    return shop ? workshop(game, shop) : lamp ? site(game, 'lighthouse', lamp) : port ? site(game, 'harbor', port) : null; };
+  const here = beside(0); if (here) return here;
+  const towns = game.settlementsOf(p); for (const t of towns) { const x = game.works(t).find((r) => r.cells.includes(cell)); if (x) return t.refineries.includes(x) ? (x.good === 'silo' ? silo(game, t, [x], x.cells) : refinery(game, t, x)) : t.buildings.includes(x) ? building(game, t, x) : home(game, t, x); }
+  for (const t of towns) { const core = tileCells(map, t.cell, CORE); if (core.includes(cell)) return silo(game, t, game.silos(t).filter((x) => !x.tiles?.length), core); }
+  if (game.roadsOf(p).some((r) => r.cells.includes(cell))) return road(game, cell);
+  const farm = game.fieldAt(cell); return farm && mine(farm) ? field(game, farm, cell) : beside(1);
+}
+
+function workshop(game, w) {
+  const who = TRADES[game.goodOf(w)] ?? 'worker'; return { what: `Workshop of the ${who}`, text: `the workshop of the ${who}`, note: `The ${who} goes home and is free again.`, tiles: [w.cell, ...(w.field ?? [])], act: () => sendHome(game, w) };
+}
+function field(game, w, cell) {
+  const left = new Set(w.field.filter((c) => c !== cell)), who = TRADES[game.goodOf(w)], open = [w.cell], rest = left.size; for (const i of open) for (const j of game.map.grid.neighbours(i)) if (left.delete(j)) open.push(j);
+  return { what: `Field of the ${who}`, text: `1 square of the ${who}'s field`, tiles: [cell], blocker: !rest ? `This is the last square. Remove the workshop of the ${who} instead.` : left.size ? 'The rest of the field would fall apart.' : undefined, act: () => { w.field = w.field.filter((c) => c !== cell); } };
+}
+function refinery(game, t, r) {
+  const w = game.staffOf(t.id, r.slot)?.worker, name = REFINERY_NAMES[r.good];
+  return { what: cap(name), text: `the ${name}`, note: w ? `Its worker ${w.home === t.id ? 'is free again' : 'goes home and is free again'}.` : 'Its place in the town is free again.', tiles: r.cells, refund: back(COSTS.refinery), at: t.island, act: () => { if (w) sendHome(game, w); t.refineries.splice(t.refineries.indexOf(r), 1); } };
+}
+function building(game, t, b) {
+  const def = BUILDINGS[b.kind], up = b.rising || (b.level ?? 1) > 1; if (!up) return { what: cap(def.name), text: `the ${def.name}`, note: 'Its place in the town is free again.', tiles: b.cells, refund: back(def.cost), at: t.island, act: () => { t.buildings.splice(t.buildings.indexOf(b), 1); } };
+  const n = (b.level ?? 1) + (b.rising ? 1 : 0); return { what: `${cap(def.name)}, ${FLOORS[n]} story`, text: `the ${FLOORS[n]} story of the ${def.name}`, note: b.rising ? 'The new story is not built. The rest stays.' : 'The rest stays.', tiles: b.cells, refund: back(game.growCost(b)), at: t.island, act: () => { if (b.rising) delete b.rising; else b.level--; } };
+}
+function home(game, t, h) {
+  const { s } = game, empty = game.beds(t) > game.residents(t), w = empty ? null : game.idle(t.player).filter((x) => x.home === t.id).at(-1), top = h.stories > 1;
+  const blocker = empty ? undefined : !w ? `Everybody in ${t.name} has work. Call a worker home first, because one worker moves away with the home.` : game.workerCount(t.player) < 2 ? 'Your last worker needs a home.' : undefined;
+  return { what: top ? `Home, ${FLOORS[h.stories]} story` : 'Home', text: top ? `the ${FLOORS[h.stories]} story of a home` : 'a home', ...(empty ? { note: 'Nobody lives here now.' } : { warning: 'One free worker moves away for good.' }), tiles: h.cells, refund: back(HOME_COST[t.kind]), at: t.island, blocker,
+    act: () => { if (w) s.workers.splice(s.workers.indexOf(w), 1); if (top) h.stories--; else t.homes.splice(t.homes.indexOf(h), 1); } };
+}
+function silo(game, t, all, tiles) {
+  const x = all.filter((y) => y.level > y.given || y.stage < BUILD_TURNS).at(-1); if (!x) return { what: t.name, text: t.name, tiles, blocker: `A ${t.kind} can't be removed.${all.length ? ' The silo it came with stays, too.' : ''}` };
+  const whole = x.level < 2 || x.stage < BUILD_TURNS, refund = back(siloCost(x.level - x.given)), less = x.stage < BUILD_TURNS ? 0 : game.siloRoom(x) - (whole ? 0 : game.siloRoom({ ...x, level: x.level - 1 }));
+  const over = game.stored(t.player, t.island) + Object.values(refund).reduce((a, b) => a + b, 0) - (game.room(t.player, t.island) - less);
+  return { what: whole ? 'Silo' : `Silo, level ${x.level}`, text: whole ? 'the silo' : `level ${x.level} of the silo`, note: less ? `The storage holds ${less} goods less.` : 'It is not finished yet.', tiles, refund, at: t.island, ...(less && over > 0 && { warning: 'Your storage will be too full: goods that arrive will spoil.' }),
+    act: () => { if (!whole) x.level--; else for (const at of [t.silos, t.refineries]) if (at.includes(x)) at.splice(at.indexOf(x), 1); } };
+}
+function site(game, kind, h) {
+  const { s, map, owner } = game, p = h.player, quay = kind === 'harbor' ? game.quayOf(h.id) : null, ships = kind === 'harbor' && s.ships.some((x) => x.player === p && map.grid.distance(h.cell, x.cell) <= HARBOR);
+  const guests = kind === 'harbor' ? s.merchants.filter((m) => m.harbor === h.id) : [];
+  return { what: cap(kind), text: `the ${kind}`, note: kind === 'harbor' ? 'The sea around it no longer belongs to you, unless another harbor of yours is near.' : 'It no longer warns you of bad weather.', tiles: [h.cell], refund: back(COSTS[kind]), at: h.island, ...(guests.length && { warning: 'The merchant ship leaves.' }), blocker: ships ? 'There are ships in the harbor. Send them out first.' : undefined,
+    act: () => {
+      const all = s[`${kind}s`]; all.splice(all.indexOf(h), 1); if (kind !== 'harbor') return;
+      s.merchants = s.merchants.filter((m) => m.harbor !== h.id); delete s.visits[h.id]; if (h.stage < BUILD_TURNS) return;
+      for (const i of map.grid.within(quay, WATERS)) if (map.terrain[i] === WATER && owner[i] === p) owner[i] = NOBODY; // other harbors nearby take what they reach, those of the same player first
+      for (const x of s.harbors.filter((y) => y.stage >= BUILD_TURNS).sort((a, b) => (b.player === p) - (a.player === p) || a.id - b.id)) claimSea(map, owner, x.player, game.quayOf(x.id), WATERS);
+      game.changed();
+    } };
+}
+
+/** The stretch of road through this cell: { cells: in order, links: [[a, b, free]] }. */
+function stretch(game, cell, p) {
+  const next = new Map(), free = new Map(), net = ways(game, p), ends = new Set([...game.settlementsOf(p), ...[...game.s.harbors, ...game.s.lighthouses].filter((h) => h.player === p)].map((x) => x.cell)), put = (a, b) => { if (!next.has(a)) next.set(a, new Set()); next.get(a).add(b); };
+  for (const r of game.roadsOf(p)) for (let k = 1; k < r.cells.length; k++) { const [a, b] = [r.cells[k - 1], r.cells[k]]; put(a, b); put(b, a); free.set(link(a, b), !!r.free); }
+  for (const w of game.workersOf(p)) if (w.working || (w.build && w.target == null)) { // where the goods of a workshop come onto the road
+    const gate = route(game, w.cell, p, net)?.cells[1] ?? game.map.grid.within(w.cell, ROAD_REACH).filter((c) => next.has(c)).sort((a, b) => game.map.grid.distance(a, w.cell) - game.map.grid.distance(b, w.cell))[0]; if (gate != null) ends.add(gate); }
+  const stop = (c) => ends.has(c) || next.get(c).size !== 2;
+  const walk = (from, to) => { const out = [from, to]; while (!stop(out.at(-1)) && out.at(-1) !== out[0]) out.push([...next.get(out.at(-1))].find((c) => c !== out.at(-2))); return out; };
+  let cells; if (stop(cell)) cells = [...next.get(cell)].map((c) => walk(cell, c)).sort((a, b) => a.length - b.length)[0]; // at a crossing: the shortest one
+  else { const [a, b] = next.get(cell), one = walk(cell, a); cells = one.at(-1) === cell ? one : [...one.reverse(), ...walk(cell, b).slice(1)]; }
+  const links = cells.slice(1).map((c, k) => [cells[k], c, free.get(link(cells[k], c))]), used = new Map(); for (const [a, b] of links) for (const c of [a, b]) used.set(c, (used.get(c) ?? 0) + 1);
+  return { cells: [...new Set(cells)], links, gone: [...used].filter(([c, n]) => next.get(c).size === n).map(([c]) => c) }; // gone: squares where no other road goes on
+}
+function road(game, cell) {
+  const { s, map } = game, p = s.current, { cells, links, gone } = stretch(game, cell, p), towns = new Set(s.settlements.map((t) => t.cell)), at = map.island[cell], others = new Set(s.roads.filter((r) => r.player !== p).flatMap((r) => r.cells)), river = (c) => !!map.river?.[c];
+  const stone = gone.filter((c) => s.stone[c] && !others.has(c) && !towns.has(c)), tiles = gone.filter((c) => !towns.has(c)), between = cells.filter((c) => !towns.has(c)); // between: for a link so short that both its squares stay
+  if (stone.length) {
+    const bridges = cells.filter((c, k) => stone.includes(c) && river(c) && !(k && river(cells[k - 1]) && stone.includes(cells[k - 1]))).length, packs = Math.ceil(stone.filter((c) => !river(c)).length / PAVE_PACK);
+    return { what: 'Stone road', text: `the stone on ${squares(stone.length)} of road`, note: 'It becomes a dirt road again.', tiles: stone, refund: back({ ore: packs + BRIDGE_STONE * bridges }), at, act: () => { for (const c of stone) delete s.stone[c]; } };
+  }
+  const paid = links.filter((l) => !l[2]), wet = new Set(paid.flatMap(([a, b]) => [a, b]).filter((c) => river(c) && gone.includes(c))).size, cost = { ...COSTS.road }; for (const r in cost) cost[r] *= Math.ceil(paid.length / ROAD_PACK); for (const r in BRIDGE) cost[r] = (cost[r] ?? 0) + BRIDGE[r] * wet;
+  const cut = new Set(links.map(([a, b]) => link(a, b))), left = s.roads.flatMap((r) => {
+    if (r.player !== p || !r.cells.some((c, k) => k && cut.has(link(r.cells[k - 1], c)))) return [r]; const parts = [[r.cells[0]]];
+    for (let k = 1; k < r.cells.length; k++) if (cut.has(link(r.cells[k - 1], r.cells[k]))) parts.push([r.cells[k]]); else parts.at(-1).push(r.cells[k]);
+    return parts.filter((x) => x.length > 1).map((x) => ({ ...r, cells: x }));
+  });
+  // who loses the way to town?
+  const linked = () => { const net = ways(game, p); return { net, shops: game.workersOf(p).filter((w) => w.working && route(game, w.cell, p, net)) }; }, was = s.roads, before = linked().shops; s.roads = left; const now = linked(); s.roads = was;
+  const lost = before.filter((w) => !now.shops.includes(w)).map((w) => `the ${TRADES[game.goodOf(w)]}`), hit = (x) => x.player === p && x.cells.some((c, k) => k > x.at && cut.has(link(x.cells[k - 1], c))), stuck = s.loads.filter((x) => hit(x) && !now.net.cost.has(x.cells[x.at])).reduce((n, x) => n + x.n, 0);
+  const warning = [lost.length && `${cap(list(lost))} can't send goods to town any more.`, stuck && `Goods on this road are lost: ${stuck}.`].filter(Boolean).join(' ');
+  return { what: wet ? 'Road with a bridge' : 'Road', text: tiles.length ? `${squares(tiles.length)} of road${wet ? ' with a bridge' : ''}` : 'the short link between two crossings', note: paid.length ? 'Up to the next crossing, town or workshop.' : 'The free roads of the start bring nothing back.', tiles: tiles.length ? tiles : between, refund: back(cost), at, ...(warning && { warning }), act: () => {
+    const ids = new Set(); s.roads = left.map((r) => (ids.has(r.id) ? { ...r, id: s.nextId++ } : (ids.add(r.id), r)));
+    const still = new Set(s.roads.flatMap((r) => r.cells)); for (const c of cells) if (!still.has(c)) delete s.stone[c];
+    const go = s.loads.filter(hit), stay = s.loads.filter((x) => !go.includes(x)); s.loads = go; reroute(game); s.loads = [...stay, ...s.loads].sort((a, b) => a.id - b.id);
+    game.updateLongest();
+  } };
+}
+
+const shown = ({ what, text, note, tiles, refund, warning, blocker }) => ({ what, text, ...(note && !blocker && { note }), tiles: tiles.filter((c) => c >= 0), refund: blocker ? {} : refund ?? {}, ...(warning && !blocker && { warning }), ...(blocker && { blocker }) });
+export function demolishAt(game, cell) { const x = plan(game, cell); return x && shown(x); }
+export function demolish(game, cell) {
+  if (!plan(game, cell) || plan(game, cell).blocker) return null; game.remember(); const x = plan(game, cell), out = shown(x), p = game.s.current;
+  x.act(); if (x.at != null) { const st = game.stock(p, x.at); for (const [r, n] of Object.entries(out.refund)) st[r] += n; } return out;
+}
