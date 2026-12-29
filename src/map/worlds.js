@@ -196,11 +196,13 @@ function coasts(seed, kind, { isles = 0.5, water = 0.5, great = false, upland = 
   addIslands(L); return L;
 }
 /** Only the coasts of a world, for a quick picture (drawChart with relief null) while somebody moves a slider -> map with land (all of it pasture), islands and lakes. The finished map has the same coasts, but its rivers widen where they reach the sea. */
-export function outlineWorld(seed, kind = 'islands', sliders) { const map = cut(seed, kind, coasts(seed, kind, sliders)); map.terrain = map.island.map((v) => (v === NO_ISLAND ? WATER : PASTURE)); return map; }
+export function outlineWorld(seed, kind = 'islands', sliders) { return bare(cut(seed, kind, coasts(seed, kind, sliders))); }
+const bare = (map) => { map.terrain = map.island.map((v) => (v === NO_ISLAND ? WATER : PASTURE)); return map; };
 /** kind: one of KINDS; isles, water: the sliders, see ENDS; mountains: the slider "Mountainous", null in older games, which may have great instead: larger mountain ranges; upland: the slider "High plateaus", 0 or false: none, 1 or true: all (a game has to save them all like the sliders). Returns { map, relief, attempt } like generateMap; map.lakes: [cells], map.kind.
- * attempt: which of the many tries was good enough. Whoever gives it back, with the same seed, kind and sliders, gets the same world without the search. */
-export function generateWorld(seed, kind = 'islands', { attempt = null, ...sliders } = {}) {
-  const L = coasts(seed, kind, sliders, attempt == null ? -1 : Math.floor(attempt / 100)), main = L.info[0], first = main.cells.map((i) => L.terrain[i]), { spines } = main; layLand(L, L.info.slice(1));
+ * attempt: which of the many tries was good enough. Whoever gives it back, with the same seed, kind and sliders, gets the same world without the search.
+ * watch: { coasts(map), terrain(map) } for a picture meanwhile: the map as soon as its coasts are known (like outlineWorld), and again with the terrain that will most likely be taken, still without heights. */
+export function generateWorld(seed, kind = 'islands', { attempt = null, ...sliders } = {}, watch = {}) {
+  const L = coasts(seed, kind, sliders, attempt == null ? -1 : Math.floor(attempt / 100)); watch.coasts?.(bare(cut(seed, kind, L))); const main = L.info[0], first = main.cells.map((i) => L.terrain[i]), { spines } = main; layLand(L, L.info.slice(1));
   // terrain number no of the main island: 0 = as it came with the layout, others are laid out anew; the coasts stay
   const lay = (no) => { if (no) layLand({ ...L, rand: mulberry32(seed * 7919 + kind.length * 31 + 15485863 + no * 104729) }, [main]); else main.cells.forEach((i, k) => { L.terrain[i] = first[k]; }), main.spines = spines; return L; };
   if (attempt != null) { const W = build(seed, kind, lay(attempt % 100)); delete W.map.judged; return { ...W, attempt }; }
@@ -208,6 +210,7 @@ export function generateWorld(seed, kind = 'islands', { attempt = null, ...slide
   let best = null, no = 0; const guess = (n) => playable(guessSteep(lift(cut(seed, kind, lay(n)), L.K)));
   for (let built = 0, most = L.K.caves ? 7 : 4; built < most && !(best?.v >= 1); built++) {
     let pick = 0; if (built || guess(0) < 0.72) for (let q = 0, top = -1; q < 14 && top < 1; q++) { const v = guess(++no); if (v > top) { top = v; pick = no; } }
+    if (!built) watch.terrain?.(lift(cut(seed, kind, lay(pick)), L.K));
     const W = build(seed, kind, lay(pick), 0.7), v = W.v ?? playable(W.map); if (!best || v > best.v) best = { ...W, v, no: pick };
   }
   if (!best.map) Object.assign(best, build(seed, kind, lay(best.no)));

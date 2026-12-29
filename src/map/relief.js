@@ -15,31 +15,32 @@ export const SUB = 4; // surface points per cell side
 export const LOOK = { blend: 3, peaks: 1.1, vary: 0.35 };
 
 /** One random height factor per mountain range, as a smooth layer. */
-function rangeHeights(map, vary, spread) {
+function rangeHeights(map, vary, spread, sub) {
   const { cols, count } = map.grid, rand = mulberry32(map.seed * 53 + 31), f = new Float32Array(count), m = new Float32Array(count), nb = [];
   for (let s = 0; s < count; s++) {
     if (map.terrain[s] !== MOUNTAINS || m[s]) continue;
     const k = 1 + (rand() * 2 - 1) * vary, range = [s]; m[s] = 1;
     for (let q = 0; q < range.length; q++) { f[range[q]] = k; for (const j of map.grid.neighbours(range[q], nb)) if (map.terrain[j] === MOUNTAINS && !m[j]) { m[j] = 1; range.push(j); } }
   }
-  const F = refine(blur(f, cols, cols, spread, 2), cols, SUB), M = refine(blur(m, cols, cols, spread, 2), cols, SUB);
+  const F = refine(blur(f, cols, cols, spread, 2), cols, sub), M = refine(blur(m, cols, cols, spread, 2), cols, sub);
   for (let k = 0; k < F.length; k++) F[k] = M[k] > 1e-4 ? F[k] / M[k] : 1;
   return F;
 }
 
 /**
  * -> { n, step, x0, z0, height, shore, weight[1..5], fertile, wear, deposit, heightAt(x, z), weightAt(t, x, z) }
+ * sub: points per side of a cell; fewer give a rough relief quickly, for the small map of the start screen. The game itself always takes SUB.
  * n × n points; height 0 = sea level; shore = distance to the coast (negative in the sea).
  */
-export function buildRelief(map, look = LOOK) {
-  const { cols, x0, z0 } = map.grid, n = cols * SUB + 1, N = n * n, step = CELL / SUB;
+export function buildRelief(map, look = LOOK, sub = SUB) {
+  const { cols, x0, z0 } = map.grid, n = cols * sub + 1, N = n * n, step = CELL / sub;
   const rand = mulberry32(map.seed * 13 + 5), n1 = createNoise2D(rand), n2 = createNoise2D(rand), n3 = createNoise2D(rand);
 
   // Cell layer -> smooth fine layer
   const smooth = (test, r) => {
     const a = new Float32Array(cols * cols);
     for (let i = 0; i < a.length; i++) a[i] = test(i) ? 1 : 0;
-    return refine(r > 0 ? blur(a, cols, cols, r, 2) : a, cols, SUB);
+    return refine(r > 0 ? blur(a, cols, cols, r, 2) : a, cols, sub);
   };
 
   // Coast: rounded cell outline with a little noise, then the distance to it
@@ -98,8 +99,8 @@ export function buildRelief(map, look = LOOK) {
 
   const fertile = smooth((i) => map.fertility[i] > 0, 1); // 0..1, soft edges
 
-  const tall = rangeHeights(map, look.vary, look.blend + 1);
-  const height = new Float32Array(N), up = map.upland ? refine(map.upland, cols, SUB) : null; // up: how high the plateaus lie, see worlds.js
+  const tall = rangeHeights(map, look.vary, look.blend + 1, sub);
+  const height = new Float32Array(N), up = map.upland ? refine(map.upland, cols, sub) : null; // up: how high the plateaus lie, see worlds.js
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
     const s = shore[k];
     if (s < 0) { height[k] = Math.max(-0.25, s * 0.45); continue; }

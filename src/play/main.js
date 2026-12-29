@@ -195,7 +195,7 @@ function stopDraft() { mapMaker?.terminate(); mapMaker = null; $('heights').hidd
 function draft() {
   const wish = chosen(), key = keyOf(wish); stopDraft(); $('chart').classList.add('old'); facts = null; tellRule();
   mapMaker = new Worker(new URL('./mapWorker.js', import.meta.url), { type: 'module' });
-  mapMaker.onmessage = ({ data: d }) => { if (d.attempt != null) { found = { key, attempt: d.attempt }; return stopDraft(); } facts = d; tellRule(); $('heights').hidden = !!d.error; if (d.error) return console.error(d.error); $('chart').getContext('2d').putImageData(new ImageData(d.data, d.px, d.px), 0, 0); $('chart').classList.remove('old'); };
+  mapMaker.onmessage = ({ data: d }) => { if (d.attempt != null) { found = { key, attempt: d.attempt }; return stopDraft(); } facts = d; tellRule(); $('heights').hidden = !!d.error || d.heights; if (d.error) return console.error(d.error); $('chart').getContext('2d').putImageData(new ImageData(d.data, d.px, d.px), 0, 0); $('chart').classList.remove('old'); };
   mapMaker.onerror = () => { facts = { error: true }; tellRule(); }; mapMaker.postMessage({ ...wish, px: $('chart').width });
 }
 for (const k of ['kind', 'isles', 'water', 'mountains', 'upland', 'seed']) $(k).addEventListener('change', draft); // (once a slider is let go: a map takes some seconds)
