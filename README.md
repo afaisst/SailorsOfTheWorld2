@@ -70,7 +70,7 @@ On the Continent map, the points alone are enough. You can also win by taking ov
 
 | | |
 |---|---|
-| Move the map | Drag |
+| Move the map | Drag, or arrow keys |
 | Turn and tilt | Shift + drag |
 | Zoom | Scroll |
 | See what something does | Point at it |

@@ -11,7 +11,7 @@ import { countTerrain, islandName, TERRAIN, MOUNTAINS } from './map/mapData.js';
 import { cavesOf } from './render/course.js';
 import { snowLine } from './rules/seasons.js';
 import { travel } from './rules/travel.js';
-import { quayAt, harborAllowed, fishingAllowed, seaRoute } from './map/shore.js';
+import { quayAt, harborAllowed, seaHarborAllowed, fishingAllowed, seaRoute } from './map/shore.js';
 import { riverDistance } from './map/rivers.js';
 import { seaStorm } from './map/surge.js';
 import { findRoute, roadAllowed, siteAllowed, mineAllowed } from './map/path.js';
@@ -111,7 +111,7 @@ const later = (list, one, f) => [1, 2].forEach((stage) => setTimeout(() => { if 
 function harbor(cell, player) {
   const { map } = world, list = ports; if (!harborAllowed(map, cell)) return note(T`A harbor needs flat shore with open water in front.`);
   const h = { id: nextId++, player, cell, stage: 0 }; ports.push(h); view.setHarbors(ports, PLAYERS); note(T`Building a harbor.`);
-  later(list, h, (stage) => { h.stage = stage; view.setHarbors(ports, PLAYERS); if (stage < 2) return; const owner = view.owner ?? new Uint8Array(map.grid.count).fill(255); for (const i of map.grid.within(quayAt(map, cell, 'harbor').sea, 1.4)) if (!map.terrain[i] && owner[i] === 255) owner[i] = player; view.setOwners(owner); lens(); });
+  later(list, h, (stage) => { h.stage = stage; view.setHarbors(ports, PLAYERS); if (stage < 2 || !seaHarborAllowed(map, cell)) return; const owner = view.owner ?? new Uint8Array(map.grid.count).fill(255); for (const i of map.grid.within(quayAt(map, cell, 'harbor').sea, 1.4)) if (!map.terrain[i] && owner[i] === 255) owner[i] = player; view.setOwners(owner); lens(); });
 }
 function fishing(cell, player) {
   const { map } = world, list = folk.workers; if (!fishingAllowed(map, cell)) return note(T`A fishing house needs flat shore with open water in front.`);

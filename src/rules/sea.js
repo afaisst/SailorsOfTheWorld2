@@ -4,7 +4,7 @@ import { distanceTo } from '../map/fields.js';
 import { SAIL, SIGHT, SHIP_SIGHT, FOG_START, SURF } from './constants.js';
 
 const nb = [], lakes = new WeakMap();
-/** Does this cell belong to a lake (map.lakes: lists of cells)? Lakes have no link to the sea: no ships, harbors, high waves or tornados. */
+/** Does this cell belong to a lake (map.lakes: lists of cells)? Lakes have no link to the sea: no high waves, tornados, pirates or merchants, and ships built there stay there. */
 export function inLake(map, cell) { if (!map.lakes?.length) return false; if (!lakes.has(map)) lakes.set(map, new Set(map.lakes.flat())); return lakes.get(map).has(cell); }
 /** Can a ship or a boat be here? Sea with sea all around, so that it keeps off the shore, and no rock. */
 export const sailable = (map, i) => i >= 0 && map.terrain[i] === WATER && !map.rock?.[i] && map.grid.touching(i, nb).length === 8 && nb.every((j) => map.terrain[j] === WATER);

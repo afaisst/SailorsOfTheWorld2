@@ -1,5 +1,5 @@
 // See-through town, city or road that follows the mouse. Drawn over everything else, so that no tree hides it.
-// Allowed: natural colours and a ring in the player's colour. Not allowed: reddish, with a red cross.
+// Allowed: natural colours and a light green ring, the same for every player. Not allowed: reddish, with a red cross.
 import * as THREE from 'three';
 import { ghostGeometry, SETTLEMENT } from './settlements.js';
 import { createRoads } from './roads.js';
@@ -11,6 +11,7 @@ import { houseModel } from './houseModels.js';
 import { lighthouseModel, lighthousePlace, LIGHTHOUSE_UNIT } from './lighthouses.js';
 import { fishingPlace, HOUSE_SIZE } from './people.js';
 import { setClearing } from './lens.js';
+import { MARKS, RIM } from './marks.js';
 import { TILE, townMiddle } from '../map/townPlan.js';
 
 /** A building as one shape, player's colour marked by `roof`. parts: [{ g, color: is it the player's? }], matrix optional */
@@ -28,7 +29,7 @@ const lightGhost = () => ghost('lighthouse', LIGHTHOUSE_UNIT, LIGHTHOUSE_UNIT, (
 const COAST = { harbor: [harborPlace, harborGhost, 0.17], fishing: [fishingPlace, fishingGhost, 0.13], lighthouse: [lighthousePlace, lightGhost, 0.13] }; // where it stands, what it looks like, how wide its ring is
 
 const CROWN = 0.09; // trees that stand this close beside the ghost would reach into it
-const RED = '#ff2a1c', SEG = 56;
+const SEG = 56;
 
 export function createPreview(map, R, { exits }) {
   const { grid } = map, group = new THREE.Group(), town = new THREE.Group(), roof = { value: new THREE.Color() }, bad = { value: 0 }, time = { value: 0 }, line = { value: new THREE.Color() };
@@ -41,8 +42,8 @@ export function createPreview(map, R, { exits }) {
     fragmentShader: /* glsl */ `varying vec2 vWay; uniform vec3 uLine; uniform float uBad, uTime;
       void main() {
         float side = abs(vWay.x), edge = 1.0 - smoothstep(0.85, 1.0, side), dash = smoothstep(0.42, 0.5, abs(fract(vWay.y * 7.0 - uTime * 0.6 * (1.0 - uBad)) - 0.5) * 2.0);
-        vec3 col = mix(uLine, vec3(1.0), smoothstep(0.6, 0.7, side) * 0.75 * (1.0 - uBad));
-        gl_FragColor = vec4(col, edge * mix(0.62 + 0.25 * dash, 0.9 * dash, uBad));
+        vec3 col = uLine * mix(1.0, ${RIM}, smoothstep(0.66, 0.74, side)); // a dark edge, for snow and for grass
+        gl_FragColor = vec4(col, edge * mix(0.72 + 0.23 * dash, 0.9 * dash, uBad));
         #include <colorspace_fragment>
       }`,
   });
@@ -70,7 +71,7 @@ export function createPreview(map, R, { exits }) {
   function dropRoad() { if (road) { group.remove(road.mesh); road.dispose(); road = null; } chain = ''; }
   return {
     group,
-    /** p: { town: { cell, kind, player } | null, road: { cells, player } | null, ok }, color of the player; null = nothing. */
+    /** p: { town: { cell, kind, player } | null, road: { cells, player } | null, ok }, color of the player, only for the roofs and flags; null = nothing. */
     set(p, color) {
       const had = now, f = p?.refinery ?? (p?.building && { ...p.building, good: p.building.kind }), g = map.grid; now = p?.town?.cell >= 0 ? { ...p.town, ok: p.ok !== false } : null;
       if (now) Object.assign(now, { r: SETTLEMENT[now.kind], x: g.centerX(now.cell), z: g.centerZ(now.cell) });
@@ -82,7 +83,7 @@ export function createPreview(map, R, { exits }) {
       if (now && p.tiles && now.kind === 'town') { [now.x, now.z] = townMiddle(g, now.cell); now.w = now.d = TILE; }
       setClearing(now && { x: now.x, z: now.z, w: (now.w ?? now.r * 0.8) + CROWN, d: (now.d ?? now.r * 0.8) + CROWN });
       if (!cells) dropRoad(); if (!group.visible) return;
-      const ok = p.ok !== false; bad.value = ok ? 0 : 1; roof.value.set(color); line.value.set(ok ? color : RED);
+      const ok = p.ok !== false; bad.value = ok ? 0 : 1; roof.value.set(color); line.value.set(ok ? MARKS.build : MARKS.bad);
       if (cells && cells.join() !== chain) { dropRoad(); chain = cells.join(); road = createRoads(map, R, [{ cells }]); road.mesh.material = flat; road.mesh.renderOrder = 10; group.add(road.mesh); }
       if (!now) return;
       if (now.good || now.model) { first.geometry = second.geometry = now.model ? now.model() : refineryGhost(now.good); wantTurn = now.turn; if (!had) { x = now.x; z = now.z; turn = wantTurn; } return lay(); }

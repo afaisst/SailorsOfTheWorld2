@@ -64,7 +64,7 @@ export const HOWTO = {
   "Each lasts 6 rounds. In winter little grows, everybody needs firewood, and the water near the shore freezes. Bring your ships into a harbor before that.": "Jede dauert 6 Runden. Im Winter wächst wenig, alle brauchen Brennholz, und das Wasser an der Küste gefriert. Bring deine Schiffe vorher in einen Hafen.",
   "Fires, floods, high waves and tornados cause damage. Repairs cost half of the price.": "Brände, Überschwemmungen, hohe Wellen und Tornados richten Schaden an. Reparaturen kosten den halben Preis.",
   "Move the map": "Karte verschieben",
-  "Drag": "Ziehen",
+  "Drag, or arrow keys": "Ziehen oder Pfeiltasten",
   "Turn and tilt": "Drehen und kippen",
   "<kbd>Shift</kbd> + drag": "<kbd>Umschalt</kbd> + Ziehen",
   "Zoom": "Zoomen",

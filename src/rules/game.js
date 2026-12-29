@@ -55,7 +55,7 @@ import { woodDensity } from '../map/forest.js';
 import { TERRAIN, WATER } from '../map/mapData.js';
 import { distanceTo } from '../map/fields.js';
 import { roadAllowed, siteAllowed, mineAllowed, routeLength } from '../map/path.js';
-import { quayAt, lighthouseAt } from '../map/shore.js';
+import { quayAt, lighthouseAt, waterOf } from '../map/shore.js';
 import { CORE, REFINERY_TILES, tileCells, extensionSpots } from '../map/townPlan.js';
 import { NOBODY, BORDER, reachFor, createOwner, claimLand, claimSea, findRegions } from './borders.js';
 import { findWay, travel, findRide, rideOn, rideReach, sailReach, DETOUR } from './travel.js';
@@ -555,7 +555,7 @@ export class Game {
   sinkBoats(lost) { const down = this.s.workers.filter((w) => this.atSea(w) && !w.paused && lost(w.ground)); for (const w of down) w.boat = -1; return down.map((w) => ({ id: w.id, player: w.player, cell: w.ground, cargo: emptyGoods(), boat: true })); }
   /** The best free fishing ground for a house on this shore cell, or null. At sea it has to lie in the waters of player p. Lakes belong to nobody and need no harbor: whoever owns a piece of the shore can fish there. */
   groundFor(cell, p = this.s.current, id = null) {
-    const { map } = this, quay = quayAt(map, cell, 'fishing'), lake = !!quay && inLake(map, quay.sea); if (!quay || (!lake && !this.s.harbors.some((h) => h.player === p && h.stage >= BUILD_TURNS))) return null;
+    const { map } = this, quay = quayAt(map, cell, 'fishing'), lake = !!quay && inLake(map, quay.sea); if (!quay || (!lake && !this.s.harbors.some((h) => h.player === p && h.stage >= BUILD_TURNS && !this.lakeHarbor(h)))) return null;
     const others = this.s.workers.filter((w) => w.id !== id && w.ground != null).map((w) => w.ground); let best = null, most = -Infinity;
     for (const [i, d] of watersAround(map, quay.sea, FISH_REACH)) {
       if ((this.owner[i] !== p && !(lake && this.owner[i] === NOBODY)) || others.some((c) => map.grid.distance(c, i) < FISH_ROOM)) continue;
@@ -638,10 +638,16 @@ export class Game {
   releaseBoat(id) { const w = this.worker(id); if (!this.active || w?.player !== this.s.current || !w.bell) return false; this.remember(); this.worker(id).bell = false; return true; }
   /** Where new ships of this harbor float. */
   quayOf(id) { return quayAt(this.map, this.harbor(id).cell, 'harbor').sea; }
-  /** At the start of their owner's turn, harbors go on being built. A finished one claims its waters. Returns the harbors that were finished. */
+  /** Does this harbor lie at a lake? Then its ships stay on that lake, no merchants come, and it claims no water: lakes belong to nobody. */
+  lakeHarbor(h) { return this.waterAt(h) > 0; }
+  /** The water at a harbor: 0 = the sea, 1, 2, … = a lake. Harbors with the same number are connected by water, whoever owns them. */
+  waterAt(h) { return waterOf(this.map, quayAt(this.map, h.cell, 'harbor')?.sea ?? -1); }
+  /** Does a ship lie at this harbor? Not if only a strip of land lies between them. */
+  moored(x, h) { if (this.map.grid.distance(h.cell, x.cell) > HARBOR) return false; const w = this.waterAt(h); return w < 0 || w === waterOf(this.map, x.cell); }
+  /** At the start of their owner's turn, harbors go on being built. A finished one at the sea claims its waters. Returns the harbors that were finished. */
   growHarbors(p) {
     const done = this.harborsOf(p).filter((h) => h.stage < BUILD_TURNS && ++h.stage >= BUILD_TURNS);
-    for (const h of done) { claimSea(this.map, this.owner, p, this.quayOf(h.id), WATERS); look(this.map, this.maps[p], h.cell); this.changed(); }
+    for (const h of done) { if (!this.lakeHarbor(h)) claimSea(this.map, this.owner, p, this.quayOf(h.id), WATERS); look(this.map, this.maps[p], h.cell); this.changed(); }
     return done;
   }
 
@@ -704,8 +710,8 @@ export class Game {
   }
   /** Add a story. The building goes on working meanwhile. */
   growBuilding(id) { if (this.growBlocker(id)) return null; this.remember(); const b = this.building(id), t = this.townOf(id); pay(this.stock(t.player, t.island), this.growCost(b)); b.rising = BUILD_TURNS; return b; }
-  /** The finished harbor that the markets of a town bring merchants to: the closest own one on islands that share goods, or null. */
-  marketHarbor(t) { return this.s.harbors.filter((h) => h.player === t.player && h.stage >= BUILD_TURNS && this.store(h.island) === this.store(t.island)).reduce((a, b) => (a && this.map.grid.distance(a.cell, t.cell) <= this.map.grid.distance(b.cell, t.cell) ? a : b), null); }
+  /** The finished harbor that the markets of a town bring merchants to: the closest own one at the sea on islands that share goods, or null. */
+  marketHarbor(t) { return this.s.harbors.filter((h) => h.player === t.player && h.stage >= BUILD_TURNS && !this.lakeHarbor(h) && this.store(h.island) === this.store(t.island)).reduce((a, b) => (a && this.map.grid.distance(a.cell, t.cell) <= this.map.grid.distance(b.cell, t.cell) ? a : b), null); }
   /** Do wells or fountains keep fire from damaging what stands on this cell? */
   guarded(cell) { return this.s.settlements.some((t) => t.buildings.some((b) => BUILDINGS[b.kind].guard && this.intact(b) && b.cells.some((c) => this.map.grid.distance(c, cell) <= (BUILDINGS[b.kind].guard + 0.5) * this.map.grid.cell))); }
   /** Why a building of this kind can't be added now: 'turn', 'city' (only cities have it), 'full', 'goods', or null. Whether it fits on the ground: see refinerySpots. */
@@ -848,7 +854,7 @@ export class Game {
     return r ? rideReach(this.ground, r.cell, RIDER_PACE * left, this.ownRoads(r.player), this.ferry(), this.maps[r.player]) : sailReach(this.ground, x.cell, this.frozen(x.cell) ? 0 : SAIL * left, this.maps[x.player]);
   }
   /** The own finished harbor or settlement where a ship can load and unload, or null. The closest one, as another island may be right across a narrow strait. */
-  dock(id) { const x = this.ship(id), far = (t) => this.map.grid.distance(t.cell, x.cell); return (x && [...this.harborsOf(x.player).filter((h) => h.stage >= BUILD_TURNS), ...this.settlementsOf(x.player)].filter((t) => far(t) <= HARBOR).sort((a, b) => far(a) - far(b))[0]) ?? null; }
+  dock(id) { const x = this.ship(id), far = (t) => this.map.grid.distance(t.cell, x.cell); return (x && [...this.harborsOf(x.player).filter((h) => h.stage >= BUILD_TURNS && this.moored(x, h)), ...this.settlementsOf(x.player)].filter((t) => far(t) <= HARBOR).sort((a, b) => far(a) - far(b))[0]) ?? null; }
   /** Bring `n` of a good on board, up to HOLD goods in all (n < 0: ashore, where there has to be room for it), from or to the stock of the island where the ship lies. */
   load(id, res, n = 1) {
     const x = this.ship(id), t = this.dock(id);
@@ -1268,7 +1274,7 @@ export class Game {
     const at = this.payerOf(kind, x); return has(this.stock(at.player, this.map.island[at.cell]), this.repairCost(kind, x)) ? null : 'goods';
   }
   /** The own harbor in working order where this ship lies, or undefined. */
-  shipyard(x) { return this.harborsOf(x.player).find((h) => h.stage >= BUILD_TURNS && !h.damaged && this.map.grid.distance(h.cell, x.cell) <= HARBOR); }
+  shipyard(x) { return this.harborsOf(x.player).find((h) => h.stage >= BUILD_TURNS && !h.damaged && this.moored(x, h)); }
   /** Repair a workshop, a harbor or a ship at once, for half its price. */
   repair(kind, id) {
     if (this.repairBlocker(kind, id)) return false; this.remember(); const x = this.thing(kind, id), at = this.payerOf(kind, x);
@@ -1322,7 +1328,7 @@ export class Game {
   /** The rival ships and pirates that a ship can attack now -> [{ id, player (null = pirates), odds: chance to win }]. Each ship can attack once per turn; ships at their own harbor or town are safe. */
   targets(id) {
     const x = this.ship(id); if (!this.active || !x || x.player !== this.s.current || x.fought === this.tick) return [];
-    return [...this.s.ships.filter((y) => y.player !== x.player && !this.dock(y.id)), ...this.s.pirates].filter((y) => this.seen[y.cell] && this.map.grid.distance(x.cell, y.cell) <= ATTACK)
+    return [...this.s.ships.filter((y) => y.player !== x.player && !this.dock(y.id)), ...this.s.pirates].filter((y) => this.seen[y.cell] && this.map.grid.distance(x.cell, y.cell) <= ATTACK && inLake(this.map, x.cell) === inLake(this.map, y.cell))
       .map((y) => { const a = this.strength(x), b = this.strength(y); return { id: y.id, player: y.player ?? null, odds: Math.max(ODDS[0], Math.min(ODDS[1], a / (a + b))) }; });
   }
   /** Attack a ship or pirate. The loser sinks, and the winner takes as much of its cargo as it has room for, but is damaged. It can't be undone. -> { won, loot, hp: of the winner, loser: id, player: of the loser } */
@@ -1334,13 +1340,13 @@ export class Game {
     if (l.player == null) this.s.pirates = this.s.pirates.filter((p) => p !== l); else this.s.ships = this.s.ships.filter((s) => s !== l);
     return { won, loot, hp: w.hp, loser: l.id, player: l.player ?? null };
   }
-  /** Can pirates be here? They keep away from finished harbors. */
-  lawless(cell) { return sailable(this.ground, cell) && !this.s.harbors.some((h) => h.stage >= BUILD_TURNS && this.map.grid.distance(h.cell, cell) < PIRATE_AWAY); }
+  /** Can pirates be here? They keep away from finished harbors at the sea. */
+  lawless(cell) { return sailable(this.ground, cell) && !this.s.harbors.some((h) => h.stage >= BUILD_TURNS && this.map.grid.distance(h.cell, cell) < PIRATE_AWAY && !this.lakeHarbor(h)); }
   /** Once per round: pirates cruise around, sail after ships they see, rob those they reach, and new ones come. They sink a ship only if it is nearly gone -> [{ pirate, id, player, lost, hp }] */
   movePirates(sunk) {
     const { s, map } = this, { grid } = map, raids = [], all = new Uint8Array(grid.count).fill(1); if (s.round < PIRATE_ROUND && !s.pirates.length) return raids;
     for (const q of s.pirates) {
-      const prey = s.ships.filter((x) => !this.dock(x.id) && this.lawless(x.cell) && q.last !== x.id && grid.distance(x.cell, q.cell) <= PIRATE_SIGHT).sort((a, b) => grid.distance(a.cell, q.cell) - grid.distance(b.cell, q.cell))[0]; q.last = null; q.trail = [q.cell];
+      const prey = s.ships.filter((x) => !this.dock(x.id) && !inLake(map, x.cell) && this.lawless(x.cell) && q.last !== x.id && grid.distance(x.cell, q.cell) <= PIRATE_SIGHT).sort((a, b) => grid.distance(a.cell, q.cell) - grid.distance(b.cell, q.cell))[0]; q.last = null; q.trail = [q.cell];
       if (prey) q.target = prey.cell; else if (q.target == null || q.target === q.cell || !this.lawless(q.target)) { const sea = this.deepSea(), far = Array.from({ length: 12 }, () => sea[Math.floor(this.rand() * sea.length)]).filter((i) => this.lawless(i)); q.target = far.find((i) => grid.distance(i, q.cell) < 5) ?? far[0] ?? null; }
       const way = q.target == null ? null : findPassage(this.ground, q.cell, q.target, all); if (!way) q.target = null; else for (let k = 1, left = PIRATE_SAIL; k < way.cells.length; k++) {
         left -= grid.distance(q.cell, way.cells[k]); if (left < 0 || !this.lawless(way.cells[k])) { if (left >= 0) q.target = null; break; } if (prey && grid.distance(q.cell, prey.cell) <= ATTACK / 2) break; q.cell = way.cells[k]; q.trail.push(q.cell);
@@ -1382,7 +1388,7 @@ export class Game {
       m.trail = [m.cell]; let left = SAIL + 1e-6; while (m.way.length) { left -= this.map.grid.distance(m.cell, m.way[0]); if (left < 0) break; m.cell = m.way.shift(); m.trail.push(m.cell); }
       if (!m.way.length) { m.stay = MERCHANT_STAY; out.landed.push(m); }
     }
-    const ready = s.harbors.filter((h) => h.stage >= BUILD_TURNS), free = this.winter || Math.floor((dayOf(s) + MERCHANT_WAY) / SEASON_ROUNDS) === WINTER ? [] : ready.filter((h) => !s.merchants.some((m) => m.harbor === h.id)); for (const h of ready) s.visits[h.id] ??= s.round;
+    const ready = s.harbors.filter((h) => h.stage >= BUILD_TURNS && !this.lakeHarbor(h)), free = this.winter || Math.floor((dayOf(s) + MERCHANT_WAY) / SEASON_ROUNDS) === WINTER ? [] : ready.filter((h) => !s.merchants.some((m) => m.harbor === h.id)); for (const h of ready) s.visits[h.id] ??= s.round;
     const pull = new Map(free.map((h) => [h, 1])); for (const t of s.settlements) { const n = this.effect(t, 'trade'), h = n && this.marketHarbor(t); if (h && pull.has(h)) pull.set(h, pull.get(h) + n * MARKET); }
     if (free.length && this.rand() < sum([...pull.values()]) / MERCHANT_EVERY) {
       const weight = (h) => (1 + s.round - s.visits[h.id]) * pull.get(h); let k = this.rand() * free.reduce((n, h) => n + weight(h), 0);

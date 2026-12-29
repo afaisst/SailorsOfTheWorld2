@@ -1,6 +1,8 @@
 // Orbit camera over the board.
 //  - Drag (mouse / one finger) in the middle of the screen: pan — the map
 //    follows the pointer in any direction.
+//  - Arrow keys: pan while they are held; the right one shows what lies
+//    further right on the screen, however the view is turned.
 //  - SHIFT + drag: left/right turns around the point the camera looks at,
 //    up/down changes the viewing angle (down = more from above).
 //  - Wheel / pinch: zoom. Zooming also changes the viewing angle:
@@ -13,6 +15,8 @@ import * as THREE from 'three';
 const DEG = Math.PI / 180;
 const STEEPEST = 88 * DEG, CLEARANCE = 0.18; // almost straight down; how far the camera stays above the ground
 const START = 4, SECOND = 28; // pixels before a drag turns or tilts, and before it also does the other
+const KEYS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }, KEY_SPEED = 0.8; // arrow keys: to the right and up on the screen; heights of the screen per second
+const USES_ARROWS = 'input:not([type=checkbox]), select, textarea, [contenteditable], [role=listbox]'; // these need the arrow keys themselves
 const ROTATE_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15a8 8 0 0 1 14-6" stroke="#fff" stroke-width="5"/><path d="M22 13a8 8 0 0 1-14 6" stroke="#fff" stroke-width="5"/><path d="M6 15a8 8 0 0 1 14-6M22 13a8 8 0 0 1-14 6" stroke="#4a3628" stroke-width="2.4"/><path d="M20 4v5h-5M8 24v-5h5" stroke="#4a3628" stroke-width="2.4"/></g></svg>')}") 14 14, ew-resize`;
 
 export class CameraRig {
@@ -32,6 +36,8 @@ export class CameraRig {
     this.groundAt = null; // (x, z) → height of the land, so that the camera never dives into it
     this.levelAt = null; this.lift = 0; // (x, z) → how high a plateau lies there: the camera looks at it, not at the level of the sea below
     this.autoRotate = false;
+    this.covered = null; // () → true while something lies over the map, so that the arrow keys don't move it (open dialogs always count)
+    this._held = new Set(); // arrow keys that are down
     this.pan = this.targetPan = 0; // (legacy) view centre offset along the viewing direction
     this.home = this.target.clone();  // where turnTo() re-centres
     this.goal = this.target.clone();  // eased target position
@@ -87,6 +93,21 @@ export class CameraRig {
   }
   _shift() { return this.focusShift * this.maxDist * Math.pow(1 - this.zoom, 1.5) + this.pan; }
 
+  /** Move the view over the ground by dx, dy pixels of the screen (to the right, up). */
+  _slide(dx, dy) {
+    const az = this.targetAzimuth, k = 2 * this._dist() * Math.tan((this.camera.fov * Math.PI) / 360) / this.dom.clientHeight; // world units per pixel at the view centre
+    const kv = k / Math.max(0.35, Math.sin(this._elev()));
+    this.goal.x += Math.cos(az) * dx * k - Math.sin(az) * dy * kv; // screen right on the ground, and up (away from the viewer)
+    this.goal.z += -Math.sin(az) * dx * k - Math.cos(az) * dy * kv;
+    this._clampGoal();
+  }
+  _isCovered() { return !!this.covered?.() || !!document.querySelector('dialog[open]'); }
+  /** The arrow keys that are held move the view for dt seconds. */
+  _walk(dt) {
+    let x = 0, y = 0; for (const key of this._held) { x += KEYS[key][0]; y += KEYS[key][1]; } if (!x && !y) return;
+    const step = KEY_SPEED * this.dom.clientHeight * dt / Math.hypot(x, y); this._slide(x * step, y * step);
+  }
+
   /** Which edge band a screen point is in -> rotation mode, or null (pan). */
   _edgeMode(x, y) {
     const r = this.dom.getBoundingClientRect();
@@ -130,15 +151,7 @@ export class CameraRig {
           this.target.x += (Math.sin(az) - Math.sin(na)) * sh; this.target.z += (Math.cos(az) - Math.cos(na)) * sh;
           this.targetAzimuth = this.azimuth = na;
         } else {
-          // pan: the map follows the pointer (world units per pixel at the view centre)
-          const k = 2 * this._dist() * Math.tan((this.camera.fov * Math.PI) / 360) / this.dom.clientHeight;
-          const elev = this._elev();
-          const rx = Math.cos(az), rz = -Math.sin(az);      // screen right on the ground
-          const fx = -Math.sin(az), fz = -Math.cos(az);     // screen up (away from viewer)
-          const kv = k / Math.max(0.35, Math.sin(elev));
-          this.goal.x += -rx * dx * k + fx * dy * kv;
-          this.goal.z += -rz * dx * k + fz * dy * kv;
-          this._clampGoal();
+          this._slide(-dx, dy); // pan: the map follows the pointer
         }
       }
       p.x = e.clientX; p.y = e.clientY;
@@ -166,7 +179,14 @@ export class CameraRig {
     };
     window.addEventListener('keydown', shift);
     window.addEventListener('keyup', shift);
-    window.addEventListener('blur', () => { this._shiftHeld = false; });
+    window.addEventListener('blur', () => { this._shiftHeld = false; this._held.clear(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return this._held.clear(); // shortcuts of the browser (and a Mac doesn't tell when a key is let go beside ⌘)
+      if (!KEYS[e.key] || e.defaultPrevented || e.target.closest?.(USES_ARROWS) || this._isCovered()) return;
+      e.preventDefault(); if (this._held.has(e.key)) return; // (the key repeats)
+      this._tween = null; this._held.add(e.key); this._walk(0.04); // even the shortest press moves a little
+    });
+    window.addEventListener('keyup', (e) => { this._held.delete(e.key); });
   }
 
   /** Cursor hint: rotate arrows near the edges, grab hand elsewhere. */
@@ -191,6 +211,7 @@ export class CameraRig {
       this.target.copy(this.goal);
       if (k >= 1) this._tween = null;
     }
+    if (this._held.size) { if (this._isCovered()) this._held.clear(); else if (!this._tween) this._walk(dt); }
     if (this.autoRotate && this._pointers.size === 0) this.targetAzimuth += dt * 0.08;
     const k = 1 - Math.exp(-dt * 9);
     this.azimuth += (this.targetAzimuth - this.azimuth) * k;

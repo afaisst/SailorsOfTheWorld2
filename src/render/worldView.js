@@ -238,8 +238,8 @@ export class WorldView {
   setLush(list) { this.rich = list; this.lush.set(list); }
   /** Fishing grounds that aren't full: [{ cell, fish }], fish from 0 (empty: dull water, no fish, no gulls) to 1 (full). Shows only on the rich grounds of map.fishGrounds. */
   setFishStock(list) { this.catches = list; this.shoals.stock(list); }
-  /** A circle on the ground or on the sea: { cell, r: radius in map units, ok, player } or null. It glides when `cell` changes; ok = false makes it red. Without player it is pale yellow, which can't be mistaken for the red of a player or of `ok = false`. */
-  setCircle(p, colors = this.folk?.[2]) { this.circle.set(p, colors?.[p?.player] ?? '#fff3b8'); }
+  /** A circle on the ground or on the sea: { cell, r: radius in map units, ok } or null. It glides when `cell` changes. White, or red with ok = false, the same for every player (marks.js). */
+  setCircle(p) { this.circle.set(p); }
   /** Tornados on the sea: [{ id, cell, next: cell where it goes next }]. A changed cell means that it travels there; a warning marks the way to `next`. */
   setTornados(list) { this.twisters = list; this.tornados.set(list); }
   /**

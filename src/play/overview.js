@@ -2,7 +2,7 @@
 // To add a tab: another entry in TABS: { name, html(o), after(o, page) }.
 import { T, M, say, cap, low, plural, listed, number, language } from '../text/index.js';
 import { RESOURCE_INFO, pauseIcon, playIcon, workerIcon } from './icons.js';
-import { reason, isUsed, star } from './budget.js';
+import { reason, isUsed, star, outOf100 } from './budget.js';
 import { nice } from './dropdown.js';
 import { BUILDINGS, BUILD_TURNS, MADE, RAW, RAW_OF, REFINERY_NAMES, REFINE_RATE, TRADES } from '../rules/constants.js';
 import { storeOverview } from '../rules/budget.js';
@@ -41,15 +41,15 @@ export function showOverview(game, p, { at, tab = 'buildings', ...ui }) {
   const why = (x) => (!x.why || x.why === 'slow' || x.why === 'hungry' ? '' : reason({ ...x, efficiency: 0, later: 0, n: 0 }, ui.weather) || '');
   /** What a workshop brings per turn on average. Only whole goods leave, so a single turn can bring more or less (x.makes). */
   const rate = (x) => (x.why && x.why !== 'slow' ? 0 : game.yieldOf(game.worker(x.worker)));
-  const shopCard = (x) => { const w = game.worker(x.worker), stop = why(x), mean = parts(rate(x)); return card({ pic: x.good, name: cap(TRADES[x.good]), where: x.why === 'road' ? '' : town(x.town), text: cap(stop) || T`${mean}${good(x.good)} per turn${mean === String(x.makes) ? '' : `, <span title="${WHOLE}">${T`next ${x.makes}`}</span>`}${x.turns > 1 ? T`, ${plural(x.turns, 'turn')} away` : ''}`, bad: BAD.includes(x.why), off: x.why === 'paused', go: `worker ${w.id}`, pause: game.active && w.working ? `worker ${w.id}` : null, about: x.efficiency ? T`Efficiency adjustment ${signed(x.efficiency)}%` : '' }); };
-  const refineryCard = (x) => card({ pic: x.good, name: cap(REFINERY_NAMES[x.good]), where: town(x.town), text: x.why === 'raw' ? T`Waiting for ${word(raw(x.good))}` : cap(why(x)) || `${x.n}${good(raw(x.good))} <i class="to">→</i> ${x.n}${good(x.good)}`, bad: BAD.includes(x.why), off: x.paused, go: `settlement ${x.town}`, pause: game.active && x.why !== 'build' && (x.staffed || x.paused) ? `refinery ${x.town} ${x.slot}` : null, about: x.efficiency ? T`Efficiency adjustment ${signed(x.efficiency)}%` : '' });
+  const shopCard = (x) => { const w = game.worker(x.worker), stop = why(x), mean = parts(rate(x)); return card({ pic: x.good, name: cap(TRADES[x.good]), where: x.why === 'road' ? '' : town(x.town), text: cap(stop) || T`${mean}${good(x.good)} per turn${mean === String(x.makes) ? '' : `, <span title="${WHOLE}">${T`next ${x.makes}`}</span>`}${x.turns > 1 ? T`, ${plural(x.turns, 'turn')} away` : ''}`, bad: BAD.includes(x.why), off: x.why === 'paused', go: `worker ${w.id}`, pause: game.active && w.working ? `worker ${w.id}` : null, about: x.efficiency ? T`Efficiency ${outOf100(x.efficiency)}%` : '' }); };
+  const refineryCard = (x) => card({ pic: x.good, name: cap(REFINERY_NAMES[x.good]), where: town(x.town), text: x.why === 'raw' ? T`Waiting for ${word(raw(x.good))}` : cap(why(x)) || `${x.n}${good(raw(x.good))} <i class="to">→</i> ${x.n}${good(x.good)}`, bad: BAD.includes(x.why), off: x.paused, go: `settlement ${x.town}`, pause: game.active && x.why !== 'build' && (x.staffed || x.paused) ? `refinery ${x.town} ${x.slot}` : null, about: x.efficiency ? T`Efficiency ${outOf100(x.efficiency)}%` : '' });
   const raw = (r) => RAW_OF[r], building = (x) => (x.stage < BUILD_TURNS ? T`Being built, ${plural(BUILD_TURNS - x.stage, 'turn')} to go` : x.damaged ? T`Damaged, no effect` : null);
   function others() {
     const mine = here().filter((t) => city == null || t.id === city), out = [];
     for (const t of mine) for (const b of t.buildings) { const n = b.level ?? 1, stop = building(b); out.push({ pic: n > 1 ? `${b.kind}2` : b.kind, name: cap(BUILDINGS[b.kind].name), where: t.name, text: stop ?? ui.effect(BUILDINGS[b.kind], n), bad: b.damaged, go: `settlement ${t.id}` }); }
     for (const t of mine) for (const x of game.silos(t)) out.push({ pic: `silo${x.level}`, name: T`Silo`, where: t.name, text: building(x) ?? T`Room for ${game.siloRoom(x)}`, go: `settlement ${t.id}` });
     for (const t of mine) if (t.homes.length) out.push({ pic: `home${t.kind === 'city' ? '~' : ''}`, name: plural(t.homes.length, 'home'), where: t.name, text: `${plural(game.residents(t), 'worker')}`, go: `settlement ${t.id}` });
-    if (city == null) for (const [kind, list] of [['harbor', game.harborsOf(p)], ['lighthouse', game.s.lighthouses.filter((h) => h.player === p)]]) for (const h of list) if (game.store(h.island ?? game.map.island[h.cell]) === store) out.push({ pic: kind, name: cap(kind), text: (h.stage >= BUILD_TURNS && h.damaged ? T`Damaged` : building(h)) ?? (kind === 'harbor' ? T`Ships and fishers` : T`Warns of storms`), bad: h.damaged, go: `${kind} ${h.id}` });
+    if (city == null) for (const [kind, list] of [['harbor', game.harborsOf(p)], ['lighthouse', game.s.lighthouses.filter((h) => h.player === p)]]) for (const h of list) if (game.store(h.island ?? game.map.island[h.cell]) === store) out.push({ pic: kind, name: cap(kind), text: (h.stage >= BUILD_TURNS && h.damaged ? T`Damaged` : building(h)) ?? (kind === 'harbor' ? (game.lakeHarbor(h) ? T`Ships on the lake` : T`Ships and fishers`) : T`Warns of storms`), bad: h.damaged, go: `${kind} ${h.id}` });
     return out;
   }
   /** What refineries can make of a raw good. Wood is good for two things. */

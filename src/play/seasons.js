@@ -13,7 +13,7 @@ export const SEASON_ICONS = [
   draw('<path d="M32 6 V58 M9 19 L55 45 M55 19 L9 45 M25 9 L32 16 L39 9 M25 55 L32 48 L39 55 M9 30 L18 24 L17 14 M55 34 L46 40 L47 50 M55 30 L46 24 L47 14 M9 34 L18 40 L17 50" stroke="#3f97cc" stroke-width="5" fill="none"/>'),
 ];
 export const seasonIcon = (k) => SEASON_ICONS[k];
-const WEATHER = [M`Fewer blizzards and high waves, more floods`, M`More forest fires and rain, and droughts that dry up the corn`, M`More rain, high waves, floods and tornados`, M`Blizzards everywhere. Coasts, lakes and rivers freeze: people can walk on them, ships get stuck`];
+const WEATHER = [M`Fewer blizzards and high waves, more floods`, M`Less rain, but more forest fires, and droughts that dry up the corn`, M`More rain, high waves, floods and tornados`, M`Blizzards everywhere. Coasts, lakes and rivers freeze: people can walk on them, ships get stuck`];
 
 /** root: the element of the card. change(k, at): the season button was used; at: with an arrow, to this round of the season (0 = the first). can(): may the season be changed? */
 export function createSeasonCard(root, change, can) {

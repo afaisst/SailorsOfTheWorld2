@@ -175,7 +175,7 @@ export function turnTown(game, id) {
   // the land that is closer to this town than to the other towns of its old owner
   const land = new Set([t.cell]); for (const c of land) for (const i of grid.neighbours(c, nb)) if (!land.has(i) && owner[i] === q && terrain[i] !== WATER && !others.some((x) => grid.distance(x.cell, i) < grid.distance(t.cell, i))) land.add(i);
   const ports = s.harbors.filter((h) => h.player === q), lost = ports.filter((h) => land.has(h.cell)), sea = [];
-  for (const h of lost) for (const i of grid.within(game.quayOf(h.id), WATERS)) if (terrain[i] === WATER && owner[i] === q && nearest(game, i, ports.map((x) => ({ h: x, cell: game.quayOf(x.id) }))).h === h) sea.push(i);
+  for (const h of lost) if (!game.lakeHarbor(h)) for (const i of grid.within(game.quayOf(h.id), WATERS)) if (terrain[i] === WATER && owner[i] === q && nearest(game, i, ports.filter((x) => !game.lakeHarbor(x)).map((x) => ({ h: x, cell: game.quayOf(x.id) }))).h === h) sea.push(i);
   const shared = others.some((x) => game.store(x.island) === game.store(t.island)), goods = game.stock(q, t.island);
   for (const c of [...land, ...sea]) { owner[c] = p; if (s.pushed) delete s.pushed[c]; game.maps[p][c] = 1; }
   (s.turned ??= []).push({ town: id, from: q }); t.player = p; if (s.capitals[q] === id) s.capitals[q] = capital(game, q).id; t.crystals = plan.crystals; t.happy = HAPPY_START; delete t.dawn; delete t.sad;

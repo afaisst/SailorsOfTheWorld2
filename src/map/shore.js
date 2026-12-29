@@ -16,7 +16,9 @@ export const QUAY = {
   fishing: { jetty: 0.3, room: 0.12 },
 };
 
-const seas = new WeakMap(), boats = new WeakMap(), nb = [];
+export const LAKE_LEAST = 24; // cells of open water that a lake needs for a harbor, so that a ship has somewhere to go
+
+const seas = new WeakMap(), boats = new WeakMap(), bodies = new WeakMap(), nb = [];
 /** Cells where ships can sail and reach the open sea from: 1, otherwise 0. */
 export function openSea(map) {
   if (seas.has(map)) return seas.get(map);
@@ -31,11 +33,21 @@ export function boatWater(map) {
   const { grid, terrain } = map, out = openSea(map).slice(); for (const l of map.lakes) for (const i of l) if (terrain[i] === WATER && grid.touching(i, nb).length === 8 && nb.every((j) => terrain[j] === WATER)) out[i] = 1;
   boats.set(map, out); return out;
 }
-export const forgetSea = (map) => { seas.delete(map); boats.delete(map); }; // after rocks were laid
+/** Which water a ship on this cell sails: 0 = the sea, 1, 2, … = a lake, -1 = none that ships can sail. Two cells with the same number (not -1) are connected by water. */
+export function waterOf(map, cell) { return cell >= 0 ? waters(map).at[cell] : -1; }
+function waters(map) {
+  if (bodies.has(map)) return bodies.get(map);
+  const { grid } = map, sea = openSea(map), open = boatWater(map), at = new Int16Array(grid.count).fill(-1), size = [0], next = [];
+  for (let s = 0; s < grid.count; s++) { if (sea[s]) at[s] = 0; else if (open[s] && at[s] < 0) { const l = [s], no = size.length; at[s] = no; for (const i of l) for (const j of grid.touching(i, next)) if (open[j] && !sea[j] && at[j] < 0) { at[j] = no; l.push(j); } size.push(l.length); } }
+  const out = { at, size }; bodies.set(map, out); return out;
+}
+/** Can ships sail here, on the sea or on a lake that is large enough for a harbor? */
+const portWater = (map, cell) => { const { at, size } = waters(map), no = cell >= 0 ? at[cell] : -1; return no === 0 || (no > 0 && size[no] >= LAKE_LEAST); };
+export const forgetSea = (map) => { seas.delete(map); boats.delete(map); bodies.delete(map); }; // after rocks were laid
 
 /**
  * How a harbor or a fishing house (kind: 'harbor' | 'fishing') would stand on this shore cell: { dir: [x, z] towards the sea, sea: cell where ships or boats lie, jetty }, or null
- * if it can't: the shore must be a beach (map.cliff: 1 = cliff), the land flat enough for a road, touch the water, and have open water in front that joins the sea.
+ * if it can't: the shore must be a beach (map.cliff: 1 = cliff), the land flat enough for a road, touch the water, and have open water in front: the sea, or a lake.
  */
 export function quayAt(map, cell, kind = 'harbor') {
   const { grid, terrain } = map, { jetty, room } = QUAY[kind];
@@ -45,12 +57,14 @@ export function quayAt(map, cell, kind = 'harbor') {
   for (const j of grid.within(cell, 0.4)) if (terrain[j] === WATER) { dx += grid.centerX(j) - x; dz += grid.centerZ(j) - z; }
   const l = Math.hypot(dx, dz); if (l < 1e-6) return null; dx /= l; dz /= l;
   for (let d = 0.14; d <= jetty + 0.01; d += 0.05) { const i = grid.cellAt(x + dx * d, z + dz * d); if (i < 0 || terrain[i] !== WATER) return null; }
-  const open = kind === 'fishing' ? boatWater(map) : openSea(map); let sea = -1; // no harbor at a lake
-  for (let d = jetty; d < jetty + (kind === 'fishing' ? 0.2 : 0.01) && !open[sea]; d += 0.05) sea = grid.cellAt(x + dx * d, z + dz * d); // small boats may lie a little further out
-  if (!open[sea] || grid.within(sea, room).some((j) => terrain[j] !== WATER || map.rock?.[j])) return null;
+  const boats = kind === 'fishing' ? boatWater(map) : null, open = (i) => (boats ? boats[i] : portWater(map, i)); let sea = -1;
+  for (let d = jetty; d < jetty + (kind === 'fishing' ? 0.2 : 0.01) && !open(sea); d += 0.05) sea = grid.cellAt(x + dx * d, z + dz * d); // small boats may lie a little further out
+  if (!open(sea) || grid.within(sea, room).some((j) => terrain[j] !== WATER || map.rock?.[j])) return null;
   return { dir: [dx, dz], sea, jetty };
 }
 export const harborAllowed = (map, cell) => cell >= 0 && !!quayAt(map, cell, 'harbor');
+/** Only at the sea. The cliffs are laid out with this, so it must stay as it is: otherwise the worlds of saved games change. */
+export const seaHarborAllowed = (map, cell) => { const q = cell >= 0 ? quayAt(map, cell, 'harbor') : null; return !!q && waterOf(map, q.sea) === 0; };
 export const fishingAllowed = (map, cell) => cell >= 0 && !!quayAt(map, cell, 'fishing');
 
 /** Can a lighthouse stand on this land cell? { dir: [x, z] towards the sea }, or null. Right at the sea, on a beach or a cliff, but not on a river or a steep mountain. */

@@ -20,7 +20,7 @@ export const COLD = -8, COLD_GOODS = { grain: -0.03, wool: -0.02 }, LEAST_COLD =
 /** How much more often than usual bad weather comes. */
 export const WEATHER_MORE = {
   spring: { storm: 0.5, gale: 0.5, flood: 2 },
-  summer: { storm: 0.25, fire: 2, rain: 1.5, drought: 1.5 },
+  summer: { storm: 0.25, fire: 1.5, rain: 0.5, flood: 0.5, gale: 0.5, drought: 1.5 },
   fall: { fire: 0.5, rain: 2, gale: 2, flood: 2 },
   winter: { storm: 2, fire: 0, disease: 0, flood: 0, gale: 0, rain: 0 }, // (no waves near the shore, because it is frozen)
 };

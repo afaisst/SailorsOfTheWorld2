@@ -1,5 +1,6 @@
 // Roads: the rules say which cells they run through, this draws them as smooth
 // curves. All roads together are one mesh and one draw call. A road is dirt, worn into the land, or paved with cobbles, square by square.
+import { MARKS } from './marks.js';
 import * as THREE from 'three';
 import { noiseTexture } from './shared.js';
 import { misty } from './air.js';
@@ -101,7 +102,7 @@ export function highlightRoads(map, R, lines, cells, ok) {
     const a = p[Math.max(0, k - 1)], b = p[Math.min(p.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, at = pos.length / 3, br = R.bridges?.find((q) => Math.hypot(q.x - x, q.z - z) < q.r);
     for (const u of [-1, 1]) { const px = x - (b[1] - a[1]) / l * u * W, pz = z + (b[0] - a[0]) / l * u * W; pos.push(px, Math.max(R.heightAt(px, pz), 0.004, br ? R.standAt(x, z) : -9) + 0.006, pz); way.push(u, along); } if (last >= 0) index.push(last, last + 1, at, last + 1, at + 1, at); last = at; }); }
   if (!index.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('way', new THREE.Float32BufferAttribute(way, 2)); g.setIndex(index);
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: windUniforms.uTime, uTint: { value: new THREE.Color(ok ? '#fff6d8' : '#ff2a1c') } },
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: windUniforms.uTime, uTint: { value: new THREE.Color(ok ? MARKS.build : MARKS.bad) } },
     vertexShader: 'attribute vec2 way; varying vec2 vWay; void main() { vWay = way; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec2 vWay; uniform float uTime; uniform vec3 uTint; void main() { float s = abs(vWay.x), rim = smoothstep(0.72, 0.8, s) * (1.0 - smoothstep(0.94, 1.0, s)); gl_FragColor = vec4(uTint, max(rim * 0.9, (1.0 - smoothstep(0.9, 1.0, s)) * (0.3 + 0.1 * sin(uTime * 3.0))));
       #include <colorspace_fragment>

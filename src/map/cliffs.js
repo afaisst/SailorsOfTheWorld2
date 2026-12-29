@@ -4,7 +4,7 @@ import { mulberry32, createNoise2D, fbm, clamp, smoothstep } from '../core/noise
 import { distanceTo, blur, refine, sample } from './fields.js';
 import { WATER, HILLS, MOUNTAINS, FOREST } from './mapData.js';
 import { riverDistance } from './rivers.js';
-import { harborAllowed } from './shore.js';
+import { seaHarborAllowed } from './shore.js';
 import { roadAllowed } from './path.js';
 
 export const CLIFF = {
@@ -34,7 +34,7 @@ export function planCliffs(map, careful = false) {
       if (river[i] <= CLIFF.mouth) return false; if (!careful || !roadAllowed(map, i)) return true; let dx = 0, dz = 0; const x = grid.centerX(i), z = grid.centerZ(i); for (const j of grid.within(i, 0.4)) if (terrain[j] === WATER) { dx += x - grid.centerX(j); dz += z - grid.centerZ(j); }
       const l = Math.sqrt(dx * dx + dz * dz) || 1; for (let u = 0.125; u <= CLIFF.pass; u += 0.0625) for (const v of [-0.6, 0, 0.6]) if (!roadAllowed(map, grid.cellAt(x + (dx - dz * v) / l * u, z + (dz + dx * v) / l * u))) return false; return true;
     }));
-    const order = coast.filter((i) => can.has(i)).sort((a, b) => worth.get(b) - worth.get(a) || a - b), ports = coast.filter((i) => harborAllowed(map, i)), keep = Math.min(ports.length, Math.max(CLIFF.atLeast, Math.ceil(ports.length * CLIFF.beach)));
+    const order = coast.filter((i) => can.has(i)).sort((a, b) => worth.get(b) - worth.get(a) || a - b), ports = coast.filter((i) => seaHarborAllowed(map, i)), keep = Math.min(ports.length, Math.max(CLIFF.atLeast, Math.ceil(ports.length * CLIFF.beach)));
     for (let share = CLIFF.share; share > 0.04; share -= 0.05) {
       let on = new Set(order.slice(0, Math.round(coast.length * share)));
       for (let t = 0; t < 3; t++) on = new Set(coast.filter((i) => { if (!can.has(i)) return false; const round = grid.within(i, 0.36).filter((j) => worth.has(j)); return round.filter((j) => on.has(j)).length * 2 > round.length; }));

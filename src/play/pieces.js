@@ -1,6 +1,7 @@
 // What the game screen adds to the landscape: glowing spots, the planned road.
 import * as THREE from 'three';
 import { seenRoad } from '../rules/sight.js';
+import { MARKS, RIM, bands } from '../render/marks.js';
 import { SIGN_SIZE, SIGN_FADE } from '../render/loyalty.js';
 
 const fit = (x) => ({ ...x, health: (x.hp ?? 100) / 100 }); // ships and riders, with their health from 0 to 1
@@ -8,15 +9,15 @@ export function createPieces(view) {
   const root = new THREE.Group(); view.engine.scene.add(root); view.setTiers?.(true); // workshops bring raw goods
   const at = (cell, up = 0) => { const g = view.map.grid, x = g.centerX(cell), z = g.centerZ(cell); return new THREE.Vector3(x, Math.max(view.relief.heightAt(x, z), 0) + up, z); };
   const eye = new THREE.Raycaster(); let net = null, viewer = null; const marks = new THREE.Group(), path = new THREE.Group(), waves = new THREE.Group(), outline = new THREE.Group(); root.add(marks, path, waves, outline);
-  const dot = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), o = new THREE.Object3D();
+  const dot = bands([[0, 0.8, 1], [0.8, 1, RIM]], 16), o = new THREE.Object3D();
   function dots(group, cells, color, size, opacity) {
     for (const c of group.children) { c.material.dispose(); c.dispose(); } group.clear();
     if (!cells.length) return;
-    const m = new THREE.InstancedMesh(dot, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, depthTest: false }), cells.length);
+    const m = new THREE.InstancedMesh(dot, new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide }), cells.length);
     cells.forEach((c, k) => { o.position.copy(at(c, 0.03)); o.scale.setScalar(size); o.updateMatrix(); m.setMatrixAt(k, o.matrix); });
     m.renderOrder = 5; m.frustumCulled = false; group.add(m);
   }
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthTest: false }));
+  const ring = new THREE.Mesh(bands([[0.231, 0.24, RIM], [0.24, 0.283, 1], [0.283, 0.293, RIM]], 48), new THREE.MeshBasicMaterial({ color: MARKS.unit, vertexColors: true, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false, side: THREE.DoubleSide }));
   ring.renderOrder = 6; ring.visible = false; root.add(ring);
 
   // a small sign over every building whose work is paused
@@ -52,11 +53,11 @@ export function createPieces(view) {
     pirates(game, p = game.s.current) { view.setPirates?.(game.piratesSeen(p).map(({ id, cell, trail, hp }) => ({ id, cell, ...(trail?.length > 1 && { cells: trail }), health: hp / 100 }))); },
     /** The tornados that the player sees. Only a lighthouse knows where they go next. */
     tornados(game, p = game.s.current) { const known = game.warnings(p).tornados; view.setTornados(game.tornadosSeen(p).map((t) => ({ id: t.id, cell: t.cell, ...(known.includes(t) && { next: t.next }) }))); },
-    /** Places a worker can go to. */
-    spots(cells) { dots(marks, cells, '#fff7c2', 0.045, 0.8); },
+    /** Places a unit can go to, or (build = true) where something can be built. */
+    spots(cells, build = false) { dots(marks, cells, build ? MARKS.build : MARKS.unit, 0.045, 0.85); },
     /** The circle a worker works in: { cell, r, ok }, or null. */
     circle(c) { view.setCircle?.(c); },
-    road(cells, ok) { dots(path, cells, ok ? '#ffffff' : '#e2574c', 0.055, 0.95); },
+    road(cells, ok) { dots(path, cells, ok ? MARKS.unit : MARKS.bad, 0.055, 0.95); },
     /** Lines around the squares of the known land, to judge sizes. */
     grid(game) {
       if (net) { root.remove(net); net.geometry.dispose(); net.material.dispose(); net = null; } if (!game) return;
@@ -69,7 +70,7 @@ export function createPieces(view) {
       }
       net = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), new THREE.LineBasicMaterial({ color: '#1d2433', transparent: true, opacity: 0.45, depthWrite: false })); net.renderOrder = 4; root.add(net);
     },
-    /** The field being outlined: ground = [{ cell, color, opacity }], corners = [[x, z]] as far as they are set, next = the corner under the mouse. null = nothing. */
+    /** The field being outlined: ground = [{ cell, color, opacity }], corners = [[x, z]] as far as they are set, next = the corner under the mouse, ok = false: it can't be used like this. null = nothing. */
     field(plan) {
       for (const c of [...outline.children]) { outline.remove(c); c.material.dispose(); if (c.geometry !== dot) c.geometry.dispose(); } if (!plan) return;
       const { grid } = view.map, spot = ([x, z], up) => new THREE.Vector3(x, Math.max(view.relief.heightAt(x, z), 0) + up, z), e = grid.cell * 0.46, p = [], tint = [], c = new THREE.Color();
@@ -79,10 +80,10 @@ export function createPieces(view) {
       }
       const add = (o, order) => { o.renderOrder = order; o.frustumCulled = false; outline.add(o); };
       if (p.length) add(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)).setAttribute('color', new THREE.Float32BufferAttribute(tint, 4)), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: false })), 5);
-      const line = [...plan.corners, ...(plan.next ? [plan.next] : [])], quads = [], w = 0.007;
-      line.forEach((a, k) => { const b = line[(k + 1) % line.length], n = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!n || (line.length === 2 && k)) return; const u = (a[1] - b[1]) / n * w, v = (b[0] - a[0]) / n * w, s = [[a[0] + u, a[1] + v], [a[0] - u, a[1] - v], [b[0] - u, b[1] - v], [b[0] + u, b[1] + v]].map((q) => spot(q, 0.02)); for (const i of [0, 1, 2, 0, 2, 3]) quads.push(s[i].x, s[i].y, s[i].z); });
-      if (quads.length) add(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(quads, 3)), new THREE.MeshBasicMaterial({ color: plan.color, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false })), 6);
-      line.forEach((a, k) => { const m = new THREE.Mesh(dot, new THREE.MeshBasicMaterial({ color: k ? '#ffffff' : plan.color, transparent: true, depthWrite: false, depthTest: false })); m.position.copy(spot(a, 0.025)); m.scale.setScalar(k ? 0.013 : 0.02); add(m, 7); });
+      const line = [...plan.corners, ...(plan.next ? [plan.next] : [])], quads = [], shade = [], w = 0.007; c.set(plan.ok === false ? MARKS.bad : MARKS.unit);
+      for (const wide of [1.7, 1]) line.forEach((a, k) => { const b = line[(k + 1) % line.length], n = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!n || (line.length === 2 && k)) return; const u = (a[1] - b[1]) / n * w * wide, v = (b[0] - a[0]) / n * w * wide, d = wide > 1 ? RIM : 1, s = [[a[0] + u, a[1] + v], [a[0] - u, a[1] - v], [b[0] - u, b[1] - v], [b[0] + u, b[1] + v]].map((q) => spot(q, 0.02)); for (const i of [0, 1, 2, 0, 2, 3]) { quads.push(s[i].x, s[i].y, s[i].z); shade.push(c.r * d, c.g * d, c.b * d); } });
+      if (quads.length) add(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(quads, 3)).setAttribute('color', new THREE.Float32BufferAttribute(shade, 3)), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false })), 6);
+      line.forEach((a, k) => { const m = new THREE.Mesh(dot, new THREE.MeshBasicMaterial({ color: k ? MARKS.unit : MARKS.build, vertexColors: true, toneMapped: false, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false })); m.position.copy(spot(a, 0.025)); m.scale.setScalar(k ? 0.013 : 0.02); add(m, 7); });
     },
     /** The point of a building at screen position (px, py): { x, z }, or null if the land is in front or nothing stands there. Unlike view.pick it also finds roofs and walls. */
     building(px, py) {
@@ -91,6 +92,7 @@ export function createPieces(view) {
       const hit = eye.intersectObjects(all, false)[0]; if (!hit || (ground && eye.ray.origin.distanceTo(new THREE.Vector3(ground.x, ground.y, ground.z)) < hit.distance)) return null;
       const { x, z } = hit.point.addScaledVector(eye.ray.direction, 0.02); return { x, z }; // (a little way into it)
     },
-    ring(cell, size = 0.17) { ring.visible = cell != null; if (cell != null) { ring.position.copy(at(cell, 0.04)); ring.scale.setScalar(size / 0.29); } },
+    /** A ring around a place: white around units and what is selected, light green (build = true) where a building would stand. */
+    ring(cell, size = 0.17, build = false) { ring.visible = cell != null; ring.material.color.set(build ? MARKS.build : MARKS.unit); if (cell != null) { ring.position.copy(at(cell, 0.04)); ring.scale.setScalar(size / 0.29); } },
   };
 }

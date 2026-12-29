@@ -82,6 +82,24 @@ Open it with **Menu** at the top right, or with Esc when nothing is selected. If
 | Language | English or German (Deutsch). It changes at once and is remembered. You can also choose it at the top right of the start screen. The first time, the game takes the language of your browser |
 | Main menu | Goes back to the start screen. The game is kept as the last game |
 
+### Moving the map
+
+| What | How |
+|---|---|
+| Move | Drag the map, or hold the arrow keys. Two keys together move it diagonally, and it goes faster when you are zoomed out |
+| Turn and tilt | Shift + drag: left and right turn the map, up and down tilt it |
+| Zoom | Scroll |
+
+The arrow keys do nothing while a window covers the map. If you have just used a slider or a text field, click the map first.
+
+### Marks on the map
+
+They have the same colors for every kingdom:
+
+- **White:** places and ways for your workers, riders and ships, and whatever you have selected.
+- **Light green:** something can be built here.
+- **Red:** not possible.
+
 ### Saved games at one computer
 
 - The running game saves itself, and **Continue the last game** opens it.
@@ -291,8 +309,10 @@ These are the usual amounts per turn. Happiness and seasons change them. Parts o
 
 ### Fishers
 
-- A fishing house stands on a beach. It needs one of your finished harbors, except at a lake, where everybody with a piece of the shore can fish.
-- At first the boat fishes in your own waters within about 10 squares. You can move the circle up to 32 squares away by water, where it brings half as much. It may lie outside your waters, but not in those of a rival.
+- A fishing house stands on a beach. It must be right beside one of your roads.
+- **At a lake** you need no harbor: with a road along your piece of the shore, a fisher can start at once. Every lake has a rich fishing ground in its middle.
+- **At sea** you need one of your finished harbors there.
+- At first the boat fishes within about 10 squares, at sea in your own waters. You can move the circle up to 32 squares away by water, where it brings half as much. It may lie outside your waters, but not in those of a rival.
 - Fishing boats keep about 3 squares apart.
 - The fish get fewer where a boat works. Empty water fills up again within **7 rounds**, but only while nobody fishes there.
 - **Ring the bell** calls the boat home. It is safe there, but brings no fish until you release it.
@@ -337,7 +357,7 @@ They need no worker, but each takes one of the places of the town, and 2 turns t
 | Market | 2 × 2 | 3 wood, 2 bricks, 1 bread | Merchants come 1.5 times as often |
 | Well | 1 × 1 | 2 bricks, 1 wood, 1 stone | No fire damage within 2 squares |
 | Watchtower | 1 × 1 | 2 wood, 2 bricks, 2 stone | +1 defense |
-| School | 1 × 2 | 3 bricks, 2 wood, 1 bread | Refineries of this town work 10% better |
+| School | 1 × 2 | 3 bricks, 2 wood, 1 bread | +10% efficiency for the refineries of this town |
 
 ### Only in cities
 
@@ -348,8 +368,10 @@ They need no worker, but each takes one of the places of the town, and 2 turns t
 | Market hall | 2 × 3 | 4 timber, 3 pottery, 2 smoked fish | Merchants come 2 times as often |
 | Fountain | 2 × 2 | 4 pottery, 1 timber, 1 crystal | No fire damage within 4 squares |
 | Fortress | 2 × 2 | 4 timber, 3 pottery, 4 stone | +2 defense |
-| University | 2 × 3 | 4 pottery, 4 timber, 2 crystals | Refineries of this city work 20% better |
+| University | 2 × 3 | 4 pottery, 4 timber, 2 crystals | +20% efficiency for the refineries of this city |
 | Theater | 2 × 2 | 3 pottery, 4 timber, 1 crystal | +2 happiness |
+
+Markets and market halls only help if you have a harbor at the sea on the same continent.
 
 ### A second story
 
@@ -364,8 +386,6 @@ In a city, some buildings can get a second story. It **doubles the effect**, tak
 | Fortress | 4 timber, 3 pottery, 4 stone, 1 crystal |
 | University | 4 pottery, 4 timber, 3 crystals |
 | Theater | 3 pottery, 4 timber, 2 crystals |
-
-Markets and market halls only help if you have a harbor on the same continent.
 
 ## 12. Storage
 
@@ -432,13 +452,15 @@ Your **capital** is the first town you founded. If you lose it, your oldest town
 
 ### What happiness does
 
+Every worker has an **efficiency**. It is 100% at a happiness of 0, and it rises and falls with the happiness of the town where they live.
+
 | Effect | For each point above 0 | For each point below 0 |
 |---|---|---|
-| Work of everybody who lives in the town | +10% | −20%, down to −90% |
+| Efficiency of everybody who lives in the town | +10% | −20%, down to 10% |
 | Offense and defense of the town | +50% | −50%, down to 0 |
 
-- What counts for a worker is the town where they live, wherever they work.
-- A refinery adds the schools of its own town. Together that is at most +100%.
+- What counts for a worker is the town where they live, wherever they work. With 150%, a workshop brings one and a half times as much.
+- A refinery adds the schools of its own town: +10% for a school, +20% for one with a second story and +20% for a university. Together the efficiency is at most 200%.
 - At a happiness of **−4 or less for 3 turns in a row, one worker leaves** the town, and then the count starts again. The last worker always stays.
 
 ## 15. Loyalty: offense and defense
@@ -488,6 +510,13 @@ A player's last town can't be turned. A turned town starts with a happiness of 0
 - Harbors are at least about 7 squares apart.
 - A finished harbor claims the free sea about **11 squares** around its jetty. Everybody may sail there, but only you may fish.
 
+**On a lake:**
+
+- A harbor on a lake has the same price and needs the same kind of place. Only very small ponds have no room for one.
+- Ships built there can't leave the lake.
+- Merchants and pirates never get there, and neither do high waves and tornados. In winter the lake freezes like the coast.
+- It claims no water. Lakes belong to nobody, and everybody with a piece of the shore can fish and build a harbor there.
+
 ### Ships
 
 | | |
@@ -518,7 +547,7 @@ Every continent has its own storage. Between continents, goods travel only by sh
 
 ## 19. Merchant ships
 
-- Foreign ships visit finished harbors. In each round, the chance that a new one sets out is one third for each harbor without a merchant. Markets make it higher.
+- Foreign ships visit finished harbors at the sea. In each round, the chance that a new one sets out is one third for each harbor without a merchant. Markets make it higher.
 - Harbors without a visit for a long time are more likely to get the next one.
 - The ship sails for about 3 rounds and stays for 2.
 - It gives **2 pieces** of a good you have little of, for one of two goods you have plenty of. Only the owner of the harbor can trade, up to **3 times** per visit.
@@ -625,13 +654,13 @@ The season then multiplies the chance:
 | Weather | Spring | Summer | Fall | Winter |
 |---|---|---|---|---|
 | Blizzard | × 0.25 to 0.75 | × 0.2 to 0.3 | × 0.5 to 1.5 | × 1.6 to 2.4 |
-| Forest fire | × 0.5 to 1.5 | × 1.6 to 4.3 | × 0.25 to 0.75 | never |
-| Heavy rain | × 1 | × 1.5 | × 2 | never |
+| Forest fire | × 0.5 to 1.5 | × 1.2 to 3.2 | × 0.25 to 0.75 | never |
+| Heavy rain | × 1 | × 0.5 | × 2 | never |
 | Drought | never | × 1.2 to 3.2 | never | never |
 | Sick cows | × 1 | × 1 | × 1 | never |
 | Earthquake | × 1 | × 1 | × 1 | × 1, but only 1 in 4 times on hills |
-| High waves | × 0.5 | × 1 | × 2 | never |
-| Flood | × 2 | × 1 | × 2 | never |
+| High waves | × 0.5 | × 0.5 | × 2 | never |
+| Flood | × 2 | × 0.5 | × 2 | never |
 
 Fires and droughts are most likely in the hottest rounds. In winter, blizzards can strike any land, not only mountains.
 
@@ -713,7 +742,8 @@ Homes, refineries and silos are never damaged.
 The **Bulldozer** removes what you have built. **Half of the price comes back**, each good rounded down.
 
 - Upgrades go first, one per click: a second story, a silo level, the stone of a road.
-- Roads go in stretches, up to the next crossing, town or workshop. The free roads of the start bring nothing back.
+- Roads go in stretches, up to the next crossing, town or workshop. A stretch of 3 squares or more brings back at least **1 wood**. Shorter pieces add up until they make 3 squares. Each free road of the start brings back 1 wood once, however short it is.
+- A road that a workshop needs to send its goods to town can't be removed, not even if the workshop is damaged. Send its worker home first. If the goods have another way, the road can go.
 - The worker of a workshop or refinery goes home and is free again.
 - Removing a home sends one free worker away for good, unless the home is empty.
 - A harbor can't be removed while your ships lie in it.

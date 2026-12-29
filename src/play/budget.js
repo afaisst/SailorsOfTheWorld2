@@ -5,6 +5,8 @@ import { BUILDINGS, RESOURCES, RAW, TRADES, REFINERY_NAMES, FEEDS, BREAD_SHARE, 
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 const signed = (n) => (n > 0 ? `+${number(n)}` : n < 0 ? `−${number(-n)}` : '0'), tone = (n) => (n > 0 ? 'plus' : n < 0 ? 'less' : 'zero');
+/** Efficiency as players see it: 100% is normal. n: how many percent more or less, as the rules count it */
+export const outOf100 = (n) => Math.round(10 * (100 + n)) / 10;
 const shop = (x) => cap(REFINERY_NAMES[x.refinery]);
 /** For how many workers the food of a turn is enough, so that nobody is hungry. Too little bread limits it. goods: { bread: 1, … }; m: the mood they lead to */
 export function foodFor(goods, m) {
@@ -40,7 +42,7 @@ const nothing = (r) => (RAW.includes(r) ? T`no ${TRADES[r]}` : T`no ${REFINERY_N
 /** Why a row is 0, or less than one could think. weather: kind → name */
 export function reason(x, weather) {
   if (x.kind === 'load') return x.n ? '' : T`arrives in ${x.turns} turns`;
-  const effort = [x.season > 0 && x.season < 1 ? T`only ${Math.round(100 * x.season)}% in this season` : '', x.efficiency ? T`efficiency adjustment ${signed(x.efficiency)}%` : ''].filter(Boolean).join(', '), and = (text) => [text, effort].filter(Boolean).join(', ');
+  const effort = [x.season > 0 && x.season < 1 ? T`only ${Math.round(100 * x.season)}% in this season` : '', x.efficiency ? T`efficiency ${outOf100(x.efficiency)}%` : ''].filter(Boolean).join(', '), and = (text) => [text, effort].filter(Boolean).join(', ');
   const why = { build: T`still being built`, damaged: T`damaged, needs a repair`, paused: T`paused`, boat: x.turns ? T`the boat sank, a new one in ${plural(x.turns, 'turn')}` : T`the boat sank, rebuild it at the fishing house`, bell: T`the boat waits at home until you release it`, road: T`no road to a town`, burnt: T`the forest is burnt`, season: T`under snow`, weather: x.why === 'weather' && T`stopped by ${weather(x.weather)}`, empty: x.good === 'fish' ? T`no fish left` : x.good === 'wood' ? T`no wood left` : T`no useful land`, worker: T`has no worker`, walking: T`the worker is on the way`, raw: T`no raw goods for it`, slow: T`1 about every ${Math.max(2, Math.round(1 / (x.rate || 1)))} turns` }[x.why];
   if (x.kind === 'gift' && -x.n < x.wanted) return x.missing ? T`you wanted to give ${x.wanted}` : T`up to ${x.wanted}, but more changes nothing now`; if (why) return `${x.n > 0 ? T`an earlier load arrives, now ${why}` : why}${x.why === 'slow' && effort ? `, ${effort}` : ''}${x.why === 'slow' && x.turns > 1 ? T`, ${x.turns} turns on the road` : x.later ? T`, ${x.later} still on the road` : ''}`;
   if (x.kind === 'workshop' && x.turns > 1) return and(x.n ? T`${plural(x.turns, 'turn')} on the road` : T`makes ${x.makes}, which needs ${x.turns} turns on the road`); return x.kind === 'workshop' || x.kind === 'makes' ? effort : '';
@@ -58,7 +60,7 @@ export function showBudget(game, id, { good, weather, who, where, field, rename,
   const arrow = (cls, sign, name) => (towns.length > 1 ? `<button type="button" class="skip ${cls}" title="${name}" aria-label="${name}">${sign}</button>` : '');
   d.innerHTML = `<header><div><div class="title"><span>${T`Budget of`}</span>${arrow('prev', '‹', T`Previous town (left arrow key)`)}<i></i>${arrow('next', '›', T`Next town (right arrow key)`)}${towns.length > 1 ? `<small>${T`${towns.indexOf(id) + 1} of ${towns.length}`}</small>` : ''}</div><p>${T`${who}'s ${t.kind}${game.capital(t.player) === t ? T` and capital` : ''}. What the start of your next turn brings and takes, if nothing changes until then.`}</p></div><button type="button" class="close">${T`Close`}</button></header>
     <div class="cols"><section><h4>${T`Goods of this ${t.kind}`}</h4>${goods}</section>
-    <section><h4>${T`Happiness`}</h4>${feelings(h, given, good)}<div class="r"><span>${T`Efficiency adjustment <small>${EFFICIENCY}% per point, ${EFFICIENCY_SAD}% below 0</small>`}</span><b class="${tone(game.spirit(t))}">${signed(game.spirit(t))}%</b></div>
+    <section><h4>${T`Happiness`}</h4>${feelings(h, given, good)}<div class="r"><span>${T`Efficiency <small>+${EFFICIENCY}% per point, −${EFFICIENCY_SAD}% below 0</small>`}</span><b class="${tone(game.spirit(t))}">${number(outOf100(game.spirit(t)))}%</b></div>
       ${[[T`Offense`, b.offense], [T`Defense`, b.defense]].map(([name, side]) => `<h4>${name}</h4>${side.rows.map((x) => `<div class="r"><span>${ROW_TEXT[x.kind](x, good)}</span><b>${signed(x.n)}</b></div>`).join('')}<div class="r total"><span>${T`${name} now`}</span><b>${number(side.sum)}</b></div>`).join('')}
       <h4>${T`Storage`}</h4><div class="r"><span>${b.storage.silos.length > 1 ? T`Silos here` : T`Silo here`} <small>${T`level ${listed(b.storage.silos.map((x) => x.level))}`}</small></span></div><div class="r"><span>${T`Full now`}</span><b>${T`${full} of ${s.room}`}</b></div><div class="r"><span>${T`Spoils next turn`}</span><b class="${lost ? 'less' : ''}">${lost ? Object.entries(s.lost).map(([r, n]) => `${number(n)}${good(r)}`).join(' ') : T`nothing`}</b></div><div class="r total"><span>${T`Full next turn`}</span><b>${T`${then} of ${s.room}`}</b></div></section></div>
     <button type="button" class="flows">${T`Production ${where(t.island)}`} <span>→</span></button>`;
