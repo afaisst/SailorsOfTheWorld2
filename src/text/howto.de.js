@@ -52,7 +52,7 @@ export const HOWTO = {
   "Fish market": "Fischmarkt",
   "The most important rules": "Die wichtigsten Regeln",
   "Food": "Essen",
-  "1 bread feeds 5 workers, and 1 cheese or smoked fish feeds 10. At least half of the food must be bread. People in cities also want pottery.": "1 Brot reicht für 5 Arbeiter, 1 Käse oder Räucherfisch für 10. Mindestens die Hälfte des Essens muss Brot sein. Leute in Städten möchten auch Keramik.",
+  "Every worker eats 2 bread per turn, or 1 cheese or smoked fish. At least half of the food must be bread. People in cities also want pottery.": "Jeder Arbeiter isst pro Zug 2 Brot oder 1 Käse oder Räucherfisch. Mindestens die Hälfte des Essens muss Brot sein. Leute in Städten möchten auch Keramik.",
   "Happy people work better and stay loyal. Unhappy people work less, and in the end they leave. Parks and theaters help.": "Zufriedene Leute arbeiten besser und bleiben treu. Unzufriedene arbeiten weniger und gehen am Ende weg. Parks und Theater helfen.",
   "What doesn't fit into your silos spoils, so raise them in time.": "Was nicht in deine Silos passt, verdirbt. Baue sie also rechtzeitig aus.",
   "Light fog": "Leichter Nebel",

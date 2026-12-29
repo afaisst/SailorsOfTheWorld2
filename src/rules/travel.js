@@ -9,7 +9,7 @@ import { look, sailable } from './sea.js';
 export const slowness = (map, cell, roads) => 1 / (roads.has(cell) ? (roads.stone?.[cell] ? SPEED.stone : SPEED.road) : map.river?.[cell] ? SPEED.river : map.terrain[cell] === MOUNTAINS ? SPEED.mountains : SPEED.land);
 
 /** Turns for one step from cell i to its neighbour j. */
-const stepCost = (map, i, j, roads) => map.grid.distance(i, j) * (map.ice && map.ice[i] !== map.ice[j] && map.cliff?.[map.ice[i] ? j : i] ? ICE_STEEP : 1) * (map.terrain[j] === WATER ? 1 / SPEED.ferry : slowness(map, j, roads));
+export const stepCost = (map, i, j, roads) => map.grid.distance(i, j) * (map.ice && map.ice[i] !== map.ice[j] && map.cliff?.[map.ice[i] ? j : i] ? ICE_STEEP : 1) * (map.terrain[j] === WATER ? 1 / SPEED.ferry : slowness(map, j, roads));
 
 /** Quickest way from a to b -> { cells, turns } (turns at normal speed, not rounded), or null. `roads`: cells of the traveller's own roads. `ferry`: which water a boat may cross, only used to get to another island. Boats land and set off at beaches; at a cliff only if there is no other way. */
 export function findWay(map, a, b, roads, ferry = null, climb = false) {

@@ -252,7 +252,7 @@ export function createPeople(map, R, { blocked = () => [], quays = () => [], gue
       const p = spots.get(w.id); o.position.set(p.x, 0, p.z); o.rotation.set(0, p.yaw ?? (w.id * 1.7) % 6.28, 0, 'YXZ'); o.scale.setScalar(FERRY); sea?.carry(o, FERRY); o.updateMatrix(); col.set(colors[w.player]); hull[0].add(o.matrix); hull[1].add(o.matrix, col); hull[2].add(o.matrix, col);
       if (riders.includes(w)) riderBars.add(p.x, o.position.y + 0.18, p.z, w.health);
     } for (const b of hull) b.end(); }
-    for (const [kind, list] of [['cart', workers], ['rider', riders]]) {
+    for (const [kind, list] of [['cart', workers.filter((w) => !w.crew)], ['bucket', workers.filter((w) => w.crew)], ['rider', riders]]) {
       const M = travellerModel(kind), here = list.filter((w) => spots.has(w.id) && !afloat(spots.get(w.id))), a = batch(`${kind}|solid`, () => new Batch(group, M.solid, X.walk, { shadow: false, extra: 'gait' })), c = batch(`${kind}|cloth`, () => new Batch(group, M.cloth, X.walkCloth, { shadow: false, extra: 'gait' }));
       a.begin(here.length); c.begin(here.length);
       for (const w of here) {
@@ -263,7 +263,7 @@ export function createPeople(map, R, { blocked = () => [], quays = () => [], gue
         const c0 = coming.get(w.id), big = c0 == null ? 1 : Math.max(0.01, 1 + 2.7 * (c0 - 1) ** 3 + 1.7 * (c0 - 1) ** 2); if (c0 != null) o.matrix.scale(new THREE.Vector3(big, big, big));
         if (kind === 'rider') riderBars.add(p.x, h(p.x, p.z) + 0.13, p.z, w.health);
         col.set(colors[w.player]); a.add(o.matrix, null, p.gait ?? 0); c.add(o.matrix, col, p.gait ?? 0);
-        m.copy(o.matrix).scale(new THREE.Vector3(0.17, 1, kind === 'cart' ? 0.5 : 0.28)); shade.add(m);
+        m.copy(o.matrix).scale(new THREE.Vector3(kind === 'bucket' ? 0.12 : 0.17, 1, kind === 'cart' ? 0.5 : kind === 'bucket' ? 0.12 : 0.28)); shade.add(m);
       }
       a.end(); c.end();
     }

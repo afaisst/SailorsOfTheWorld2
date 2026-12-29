@@ -24,7 +24,7 @@
 //
 // HARBORS stand on the shore of your own land, at the end of one of your roads, and take BUILD_TURNS to build. Then they claim the sea around them (WATERS), first come, first served.
 //        Everybody may sail there, but only the owner may fish.
-// FISHING A fishing house is a workshop on the shore. Its boat works a ground of its own in your waters and brings 1 fish per turn, 2 from rich ones. A fish market makes food of it.
+// FISHING A fishing house is a workshop on the shore. Its boat works a ground of its own in your waters and brings fish every turn, more from rich ones. A fish market makes food of it.
 // SHIPS  are built at harbors. Like riders, they set off at once and go as far as they can in one turn; the rest of a longer way is stored and goes on at the start of your next turns, until it is cancelled (halt). They explore the fog and carry goods between islands,
 //        where every player has a separate stock. Your first town on an island is founded beside your ship, paid from its cargo; the rest is unloaded.
 //        On newer maps (`apart`), islands without deep sea between them share their goods (store), and workers and riders cross the shallow water between them by themselves.
@@ -37,7 +37,7 @@
 //        A flood shuts the land right beside the river for a while; afterwards its fields and pastures bring LUSH times as much.
 // WEATHER may strike land or waters that somebody owns, with a chance per turn (WEATHER_LEVELS). Nothing is brought in there while it lasts (WEATHER_ROUNDS). Besides:
 //        a fire starts small and moves on through the trees, FIRE_SPEED squares per round, for a few rounds. Water and forest that was cut or burnt stop it. Behind it, the forest grows back square by square, the last after REGROW rounds;
-//        rain, fire and disease spoil part of the stock of those who work there; a blizzard may take a miner; high waves (kind 'gale') roll from the deep sea onto a beach: ships in them lose half their cargo and WAVE_DAMAGE health per round, and nothing is brought in from the flooded beach.
+//        it never takes stored goods (Andreas); a blizzard may take a miner; high waves (kind 'gale') roll from the deep sea onto a beach: ships in them lose half their cargo and WAVE_DAMAGE health per round, and nothing is brought in from the flooded beach.
 // DAMAGE quakes, rain, fire, floods and high waves damage the workshops they hit, high waves also harbors and lighthouses (`damaged`). Those bring nothing until they are repaired.
 //        Tornados take a ship's whole cargo and TORNADO_DAMAGE health. A ship without health sinks. It is repaired at an own harbor.
 // TORNADOS roam the open sea and move once per round. Everybody sees where they go next (`next`). A ship on their way sinks with its cargo, unless it lies at an own harbor or town.
@@ -64,15 +64,16 @@ import { watersAround, firstSight, look, findPassage, sail, sailable, surf, inLa
 import { planRoad, joinRoad, longestRoad } from './roads.js';
 import { sightOf, seesThing, scout } from './sight.js';
 import { demolishAt, demolish } from './demolish.js';
+import { fight, crewOf, atPost, setPost, postBlocker, setSpot, spotBlocker, spotPlan, circleOf, fights, squaresAt, threatened } from './firefighting.js';
 import { ways, route, due, loadsOf, rolled, arriving, reroute, pavePlan, pave } from './loads.js';
 import { suggestName, setName, setKingdom, cleanName } from './names.js';
 import { storeBudget, townBudget } from './budget.js';
 import { calendar, yieldShare, weatherShare, mostWeather, tornadoShare, iceMap, iceReach, snowLine, turnSeason, fitIce, SEASONS, SEASON_ROUNDS, YEAR, WINTER, dayOf } from './seasons.js';
-import { capital, gate, threats, turnPlan, turnTown, serve, giftPlan, mood, damages, pushBorders, wants, feel, side, leave, gloomy, burns, inSnow, freezing, winterWood } from './loyalty.js';
+import { capital, gate, threats, turnPlan, turnTown, serve, giftPlan, mood, damages, pushBorders, wants, feel, side, leave, sendHome, gloomy, burns, inSnow, freezing, winterWood } from './loyalty.js';
 import { BUILDINGS, LEVELS, BREAKERS, MARKET, half,
   ROAD_REACH, BUILD_TURNS,
   RESOURCES, REFINED, RAW_OF, SLOTS, WOOD, WOOD_CIRCLE, WOOD_SQUARES, WOOD_RATE, WOOD_REACH, WOOD_FAR, HOLD, SILO_ROOM, SILO_FIRST, SILO_LEVELS, SILO_START, SILO_NEW, SILOS, SHIP_SIGHT, ATTACK, LOYAL_FIGHT, LOYAL_MOST, ODDS, FIGHT_DAMAGE, PIRATES, PIRATE_ROUND, PIRATE_CHANCE, PIRATE_SAIL, PIRATE_SIGHT, PIRATE_DAMAGE, PIRATE_LOOT, PIRATE_AWAY, PIRATE_CHEST, DEEP_SEA, DEEP_DAMAGE, LIGHT, LIGHT_SIGHT, WALK_SIGHT, LIGHT_PATH, WRECKERS, REPAIR, BOAT, HEALTH, WAVE_DAMAGE, TORNADO_DAMAGE, REGROW_FIRST, YOUNG, FIRE_SPEED, FIRE_START, siloCost, REFINE_RATE, START_TOWNS, START_WORKERS, START_GOODS, TERRAIN_RESOURCE, COSTS, ROAD_PACK, ROAD_PIECE, SETUP_ROADS, TOWN_DISTANCE, TOWN_SIZE, CLEARING, ROOM, HOUSE_DISTANCE, RIDER_PACE, SAIL,
-  YIELD, FERTILE_YIELD, FIELD_GOODS, FIELD_MAX, FIELD_START, FIELD_REACH, FIELD_SHARE, HOME_SIZE, HOME_STORIES, HOME_COST, EFFICIENCY, EFFICIENCY_SAD, EFFICIENCY_LEAST, EFFICIENCY_MOST, giftMost, LOYALTY_CRYSTALS, FEEDS, GIFT_MOST, GIFT_STEP, HAPPY_START, TOWNS_SHARE, BASICS, BASICS_ROOM, WEATHER, WEATHER_LEVELS, weatherScale, WEATHER_RADIUS, RAIN_RADIUS, QUAKE_RADIUS, WEATHER_ROUNDS, BRIDGE, FLOOD_CHANCE, FLOOD_REACH, LUSH, LUSH_ROUNDS, WEATHER_LOSS, SPOILS, SAFE_WORKERS, REGROW, TORNADOS, TORNADO_STEP, TORNADO_REACH, TORNADO_SHORE, MERCHANT_EVERY, MERCHANT_WAY, MERCHANT_STAY, MERCHANT_DEALS, MERCHANT_MARGIN,
+  UNIT, CRYSTAL, MERCHANT_GIVES, PAVE_STONE, YIELD, FERTILE_YIELD, FIELD_GOODS, FIELD_MAX, FIELD_START, FIELD_REACH, FIELD_SHARE, HOME_SIZE, HOME_STORIES, HOME_COST, EFFICIENCY, EFFICIENCY_SAD, EFFICIENCY_LEAST, EFFICIENCY_MOST, giftMost, LOYALTY_CRYSTALS, FEEDS, GIFT_MOST, GIFT_STEP, HAPPY_START, TOWNS_SHARE, BASICS, BASICS_ROOM, WEATHER, WEATHER_LEVELS, weatherScale, WEATHER_RADIUS, RAIN_RADIUS, QUAKE_RADIUS, WEATHER_ROUNDS, BRIDGE, FLOOD_CHANCE, FLOOD_REACH, LUSH, LUSH_ROUNDS, SAFE_WORKERS, REGROW, TORNADOS, TORNADO_STEP, TORNADO_REACH, TORNADO_SHORE, MERCHANT_EVERY, MERCHANT_WAY, MERCHANT_STAY, MERCHANT_DEALS, MERCHANT_MARGIN,
   WORKER_DEATH, WIN_POINTS, LONGEST_ROAD_MIN, LONGEST_ROAD_POINTS, ISLAND_POINTS, NEW_ISLANDS, HARBOR, HARBOR_DISTANCE, WATERS, FISH_REACH, FISH_ROOM, FISH_FAR, FISH_LEAST, FISH, FISH_RATE, FISH_REST,
 } from './constants.js';
 
@@ -85,6 +86,16 @@ const times = (cost, n) => Object.fromEntries(Object.entries(cost).map(([r, k]) 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 /** A number from 0 to 1 that is always the same for the same whole number, and looks random. */
 const chance = (c) => { let h = Math.imul(c ^ (c >>> 7), 2654435761); h = Math.imul(h ^ (h >>> 15), 1597334677); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+
+/** Saved games from before goods were counted in units of UNIT: whatever counts goods becomes so much larger. Only once: s.unit says that it is done. */
+function enlarge(s) {
+  const all = (o) => { for (const r in o ?? {}) if (Number.isFinite(o[r])) o[r] *= UNIT; }, one = (x, k) => { if (x?.[k]) x[k] *= UNIT; };
+  for (const p of s.players) for (const st of Object.values(p.stock)) all(st);
+  for (const t of s.settlements) { all(t.gift); for (const x of [...(t.refineries ?? []), ...(t.silos ?? [])]) { one(x, 'rest'); one(x, 'extra'); } }
+  for (const w of s.workers) one(w, 'rest'); for (const x of s.loads ?? []) one(x, 'n'); for (const x of [...(s.ships ?? []), ...(s.pirates ?? [])]) all(x.cargo);
+  for (const m of s.merchants ?? []) for (const x of [m.gives, ...m.wants]) one(x, 'n'); for (const x of Object.values(s.trees ?? {})) one(x, 'wood');
+  s.unit = UNIT;
+}
 
 export class Game {
   constructor(map, players, { winPoints = WIN_POINTS, newIslands = NEW_ISLANDS, kind = null, apart = kind != null, weatherLevel = 'medium', startTowns = START_TOWNS, rand = Math.random } = {}) {
@@ -106,7 +117,7 @@ export class Game {
       roads: [],        // { id, player, cells, free: laid for free in the setup }
       stone: {},        // paved squares of roads
       loads: [],        // goods on their way to town, see loads.js
-      weather: [],      // { id, cell, terrain, kind, turnsLeft, turns }: turns = how long it lasts in all; a fire also has lit: { cell: turns it still burns }, hurt: [players who lost wood]; high waves have sea, beach, from (see surf) and hurt: [ships]
+      weather: [],      // { id, cell, terrain, kind, turnsLeft, turns }: turns = how long it lasts in all; a fire also has lit: { cell: turns it still burns }; high waves have sea, beach, from (see surf) and hurt: [ships]
       ash: {},          // burnt forest: cell → turns until it has grown back
       trees: {},        // forest squares where wood was cut: cell → { wood: what still stands, turnsLeft: until the square is whole again }
       lush: [],         // land that a flood left rich: { cell, turnsLeft, turns }
@@ -116,7 +127,7 @@ export class Game {
       visits: {},       // harbor id → round in which a merchant last chose it (or it was finished)
       scouted: {},      // where riders and ships came through since the last turn of their player began: player → { ride: [cells], sail: [cells] }, see sight.js
       phase: 'setup', setupStep: 0, setupTown: null, setupRoads: 0,
-      current: 0, round: 1, nextId: 1, longest: null, winner: null, winPoints, kind, apart, newIslands: 0, weatherLevel, startTowns, freeRoads: true, farLight: true, feelsNow: true, capitals: {}, yearShift: 0, firewoodFrom: 0,
+      current: 0, round: 1, nextId: 1, longest: null, winner: null, winPoints, kind, apart, newIslands: 0, weatherLevel, startTowns, freeRoads: true, farLight: true, feelsNow: true, capitals: {}, yearShift: 0, firewoodFrom: 0, unit: UNIT,
     };
     this.undoStack = [];
     this.changed();
@@ -140,9 +151,10 @@ export class Game {
   }
   /** Something of a rival's that came to light can't be forgotten: then nothing before can be undone. before: what spotted() said */
   uncover(p, before) { for (const x of this.spotted(p)) if (!before.has(x)) { this.undoStack = []; return true; } return false; }
-  serialize() { return { ...structuredClone(this.s), owner: packRuns(this.owner), seen: this.maps.map(packRuns) }; }
+  /** The weather is saved as `sky`: pages from before goods were counted in UNITs can't open such a game then, instead of playing on with prices that are ten times too low (over WiFi they load themselves again). */
+  serialize() { const { weather: sky, ...s } = structuredClone(this.s); return { ...s, sky, owner: packRuns(this.owner), seen: this.maps.map(packRuns) }; }
   static restore(map, data, options = {}) {
-    const g = new Game(map, data.players, options), { owner, seen, ...s } = structuredClone(data);
+    const g = new Game(map, data.players, options), { owner, seen, ...s } = structuredClone(data); s.weather ??= s.sky; delete s.sky; if (s.unit !== UNIT) enlarge(s);
     s.yearShift ??= YEAR - ((s.round - 1) % YEAR); // (older games had no seasons: it is spring when they are opened, so nobody meets the winter unprepared)
     if (s.firewoodFrom == null) { const day = dayOf(s); s.firewoodFrom = day > (WINTER - 1) * SEASON_ROUNDS ? s.round + YEAR - day : 0; } // (older games had no firewood: whoever has less than a whole season left to prepare is spared until spring)
     s.kind ??= null; s.apart ??= false; s.startTowns ??= 2; s.ships ??= []; s.harbors ??= []; s.lighthouses ??= []; s.brew ??= []; s.tornados ??= []; s.ash ??= {}; s.trees ??= {}; s.waters ??= {}; s.lush ??= []; s.merchants ??= []; s.pirates ??= []; s.stone ??= {}; s.scouted ??= {}; s.loads ??= []; s.visits ??= {}; for (const w of s.weather) { w.id ??= s.nextId++; w.turns ??= Math.max(w.turnsLeft, 3 * s.players.length); } s.newIslands ??= 0; for (const x of s.ships) x.cargo = { ...emptyGoods(), ...x.cargo }; for (const w of s.workers) { w.trade ??= null; w.ground ??= null; }
@@ -151,14 +163,14 @@ export class Game {
     const homeless = s.settlements.filter((t) => !t.homes); for (const t of s.settlements) { t.refineries ??= []; t.buildings ??= []; t.homes ??= []; for (const r of g.works(t)) r.cells = tileCells(map, t.cell, r.tiles); } // (towns of older games were larger)
     g.s = s; g.owner = unpackRuns(owner, map.grid.count); if (seen) g.maps = s.players.map((_, p) => unpackRuns(Array.isArray(seen[0]) ? seen[p] : seen, map.grid.count)); g.changed(); // (in older games all players shared one map: everybody keeps it)
     for (const b of s.burnt ?? []) for (const i of g.patch({ cell: b.cell, terrain: 'forest' })) { const left = g.regrowth(i) - (b.turns - b.turnsLeft); if (left > (s.ash[i] ?? 0)) s.ash[i] = left; } // (fires of older games struck a whole patch at once)
-    delete s.burnt; for (const w of s.weather) if (w.kind === 'fire' && !w.lit) { const all = g.patch(w); Object.assign(w, { calm: true, hurt: s.players.map((_, p) => p), lit: Object.fromEntries(all.map((i) => [i, w.turnsLeft])) }); for (const i of all) delete s.ash[i]; }
+    delete s.burnt; for (const w of s.weather) if (w.kind === 'fire' && !w.lit) { const all = g.patch(w); Object.assign(w, { calm: true, lit: Object.fromEntries(all.map((i) => [i, w.turnsLeft])) }); for (const i of all) delete s.ash[i]; }
     for (const x of [...s.ships, ...s.riders]) x.hp ??= HEALTH;
     s.players.forEach((me, p) => { // in older games a kingdom had one loyalty for all: its oldest town keeps it
-      const mine = s.settlements.filter((t) => t.player === p).sort((a, b) => a.id - b.id); if (mine.length) me.from ??= mine[0].island; for (const t of mine) { if (!t.gift) { const st = g.stock(p, t.island), fish = t.meal === 'feast' && st.smokedfish > st.cheese; t.gift = { bread: t.meal === 'simple' || t.meal === 'feast' ? (t.kind === 'city' ? 2 : 1) : 0, cheese: t.meal === 'feast' && !fish ? 1 : 0, smokedfish: fish ? 1 : 0 }; delete t.meal; } // (once there were three meals to choose from)
+      const mine = s.settlements.filter((t) => t.player === p).sort((a, b) => a.id - b.id); if (mine.length) me.from ??= mine[0].island; for (const t of mine) { if (!t.gift) { const st = g.stock(p, t.island), fish = t.meal === 'feast' && st.smokedfish > st.cheese; t.gift = { bread: t.meal === 'simple' || t.meal === 'feast' ? (t.kind === 'city' ? 2 : 1) * UNIT : 0, cheese: t.meal === 'feast' && !fish ? UNIT : 0, smokedfish: fish ? UNIT : 0 }; delete t.meal; } // (once there were three meals to choose from)
       t.crystals ??= t === mine[0] ? Math.ceil((me.chest ?? 0) / LOYALTY_CRYSTALS) : 0; }
       for (const t of mine) t.gift.firewood ??= giftMost('firewood'); delete me.chest; for (const r of s.riders) if (r.player === p) { r.home ??= mine[0]?.id; r.warned ??= g.tick; }
     });
-    for (const w of s.workers) { w.damaged ??= false; w.bell ??= false; w.rest ??= 0; w.boat ??= 0; w.town ??= null; }
+    for (const w of s.workers) { w.damaged ??= false; w.bell ??= false; w.rest ??= 0; w.boat ??= 0; w.town ??= null; w.crew ??= null; }
     for (const t of s.settlements) { // in older games a town stored 20 goods without a silo, and a silo came on top of that
       t.silos ??= []; const x = g.silos(t)[0]; if (!x) t.silos.push({ level: 2, stage: BUILD_TURNS, given: 2 }); else if (x.given == null) Object.assign(x, { level: x.level + 2, given: 2, stage: BUILD_TURNS });
       for (const y of t.refineries.filter((q) => q.good === 'silo' && !q.tiles.length)) { t.refineries.splice(t.refineries.indexOf(y), 1); t.silos.push({ level: y.level, stage: y.stage, given: y.given }); }
@@ -169,7 +181,7 @@ export class Game {
     for (const w of s.workers) w.area ??= w.working && !w.trade && g.goodAt(w.cell) === 'wood' ? w.cell : null;
     for (const w of s.workers) if (w.field === undefined) { w.field = null; w.rest = 0; if (w.working) g.startField(w); }
     s.players.forEach((me, p) => { // in older games workers had no homes and cost food, which was collected in a basket
-      if (me.food) { const t = g.settlementsOf(p)[0]; if (t) { const st = g.stock(p, t.island); st.bread += me.staple ?? 0; st.cheese += Math.floor(Math.max(0, me.food - (me.staple ?? 0)) / 2); } }
+      if (me.food) { const t = g.settlementsOf(p)[0]; if (t) { const st = g.stock(p, t.island); st.bread += UNIT * (me.staple ?? 0); st.cheese += UNIT * Math.floor(Math.max(0, me.food - (me.staple ?? 0)) / 2); } }
       delete me.food; delete me.staple; delete me.luxury;
     });
     if (s.settlements.some((t) => t.founder == null)) { // older games didn't note who founded a town: the first ones follow from the order of the setup, the others count for who holds them now
@@ -254,7 +266,7 @@ export class Game {
   /** What riders have to beat to turn a town. */
   resistance(t) { return this.defense(t) * (t.kind === 'city' ? 2 : 1); }
   /** Crystals it takes to win over this worker: more than the defense of their town. */
-  workerPrice(w) { return Math.floor(this.defense(this.settlement(w.home))) + 1; }
+  workerPrice(w) { return CRYSTAL * (Math.floor(this.defense(this.settlement(w.home))) + 1); }
   crystals(p = this.s.current) { return sum(Object.values(this.s.players[p].stock).map((st) => st.crystal)); }
   payCrystals(p, due) { for (const st of Object.values(this.s.players[p].stock)) { const n = Math.min(due, st.crystal); st.crystal -= n; due -= n; } }
   setName(id, name) { return setName(this, id, name); }
@@ -320,7 +332,7 @@ export class Game {
   loads(p = this.s.current) { return loadsOf(this, p).map((x) => ({ ...x, turns: due(this, x) })); }
   pavePlan(cell, p) { return pavePlan(this, cell, p); }
   pave(cell) { return pave(this, cell); }
-  canPave(p = this.s.current, island = null) { const me = this.s.players[p]; return this.active && this.payers(p, island).some((t) => me.gravel > 0 || this.stock(p, t.island).ore > 0) && this.roadsOf(p).some((r) => r.cells.some((c) => !this.s.stone[c])); }
+  canPave(p = this.s.current, island = null) { const me = this.s.players[p]; return this.active && this.payers(p, island).some((t) => me.gravel > 0 || this.stock(p, t.island).ore >= PAVE_STONE) && this.roadsOf(p).some((r) => r.cells.some((c) => !this.s.stone[c])); }
   // ---------- fields and pastures ----------
   hasField(cell) { return FIELD_GOODS.includes(this.goodAt(cell)); }
   /** The worker whose field covers this cell, or null. */
@@ -405,7 +417,7 @@ export class Game {
     const { s, map } = this, burnt = this.burntCells(), order = (c) => (s.trees[c] ? 0 : burnt.has(c) ? 20 : 10) + map.grid.distance(w.cell, c);
     for (const c of this.woodCells(w.area, w.player).filter((x) => standing(x) > 0).sort((a, b) => order(a) - order(b))) {
       if (amount < 1e-9) break; const there = standing(c), cut = Math.min(there, amount); amount -= cut;
-      s.trees[c] = { wood: there - cut < 0.02 ? 0 : there - cut, turnsLeft: REGROW * s.players.length };
+      s.trees[c] = { wood: there - cut < WOOD / 150 ? 0 : there - cut, turnsLeft: REGROW * s.players.length };
     }
   }
   /** Squares that aren't whole, for drawing: [{ cell, wood: share that stands, young: how far the rest has grown back }] */
@@ -459,15 +471,15 @@ export class Game {
   buildSilo(id) { if (!this.canSilo(id)) return null; this.remember(); const t = this.settlement(id), x = { level: 1, stage: 0, given: 0 }; pay(this.stock(t.player, t.island), siloCost(1)); t.silos.push(x); return x; }
   nextSlot(t) { let slot = 0; while (t.refineries.some((r) => r.slot === slot)) slot++; return slot; }
 
-  /** What every refinery with a worker makes on the player's next turn: [{ home, slot, good, amount, island: its store, rest: the part of a piece it keeps for later }]. They work in order and share the raw goods. */
+  /** What every refinery with a worker makes on the player's next turn: [{ home, slot, good, amount, island: its store, rest: the part of a piece it keeps for later, rate: pieces per turn on average, waits: is there nothing to work with, turns: until the next piece is ready }]. A slow refinery needs some turns for a piece. They work in order and share the raw goods. */
   refining(p = this.s.current, income = this.income(p), lost = this.spoils(p, income)) {
     const out = [], left = {};
     for (const t of this.settlementsOf(p)) for (const r of t.refineries) {
       if (r.good === 'silo' || r.paused || r.stage < BUILD_TURNS || !this.staffOf(t.id, r.slot)?.inside) continue;
       const raw = RAW_OF[r.good], at = this.store(t.island), st = (left[at] ??= { ...this.stock(p, at) });
       if (!st.ready) { st.ready = true; for (const [k, n] of Object.entries(income[at] ?? {})) st[k] += n; for (const [k, n] of Object.entries(lost[at] ?? {})) st[k] -= n; }
-      const can = (r.rest ?? 0) + REFINE_RATE * (1 + this.refineryEfficiency(t.id, r.slot) / 100), whole = Math.floor(can + 1e-9), amount = Math.min(whole, Math.max(0, st[raw])); st[raw] -= amount;
-      out.push({ home: t.id, slot: r.slot, good: r.good, amount, island: at, rest: amount ? Math.max(0, Math.round(1e9 * (can - whole)) / 1e9) : r.rest ?? 0 });
+      const rate = REFINE_RATE * (1 + this.refineryEfficiency(t.id, r.slot) / 100), can = (r.rest ?? 0) + rate, whole = Math.floor(can + 1e-9), amount = Math.min(whole, Math.max(0, st[raw])), waits = st[raw] < 1; st[raw] -= amount;
+      out.push({ home: t.id, slot: r.slot, good: r.good, amount, island: at, rate, waits, turns: whole ? 1 : 1 + Math.ceil((1 - can) / rate - 1e-9), rest: waits ? r.rest ?? 0 : Math.max(0, Math.round(1e9 * (can - whole)) / 1e9) });
     }
     return out;
   }
@@ -521,13 +533,13 @@ export class Game {
     if (this.houseBlocker(id, cell, trade) || (this.worker(id).working && this.worker(id).cell === cell && this.worker(id).trade === trade) || this.turnsTo(this.worker(id).cell, cell) == null) return null;
     this.remember();
     const w = this.worker(id), turns = this.turnsTo(w.cell, cell);
-    Object.assign(w, { slot: null, town: null, trade, ground: trade === 'fish' ? this.groundFor(cell, w.player, id) : null });
+    Object.assign(w, { slot: null, town: null, crew: null, trade, ground: trade === 'fish' ? this.groundFor(cell, w.player, id) : null });
     if (this.s.phase === 'setup') { Object.assign(w, { cell, target: null, stage: 0, build: false, working: true }); this.startField(w); return { good: this.goodOf(w), turns: 0 }; }
     Object.assign(w, cell === w.cell ? { target: null, working: false, build: true, stage: 0, bell: false } : { target: cell, working: false, build: true, stage: 0, bell: false });
     return { good: this.goodOf(w), turns };
   }
 
-  addWorker(home, cell = home.cell) { const w = { id: this.s.nextId++, player: home.player, home: home.id, cell, target: null, build: false, stage: 0, working: false, slot: null, town: null, field: null, area: null, rest: 0, trade: null, ground: null, boat: 0, damaged: false, bell: false }; this.s.workers.push(w); return w; }
+  addWorker(home, cell = home.cell) { const w = { id: this.s.nextId++, player: home.player, home: home.id, cell, target: null, build: false, stage: 0, working: false, slot: null, town: null, crew: null, field: null, area: null, rest: 0, trade: null, ground: null, boat: 0, damaged: false, bell: false }; this.s.workers.push(w); return w; }
 
   // ---------- harbors and fishing ----------
   /** The fish in a square of water when nobody has fished there. */
@@ -559,7 +571,7 @@ export class Game {
     const others = this.s.workers.filter((w) => w.id !== id && w.ground != null).map((w) => w.ground); let best = null, most = -Infinity;
     for (const [i, d] of watersAround(map, quay.sea, FISH_REACH)) {
       if ((this.owner[i] !== p && !(lake && this.owner[i] === NOBODY)) || others.some((c) => map.grid.distance(c, i) < FISH_ROOM)) continue;
-      const v = this.fishIn(i, p) / WOOD_SQUARES * 2 - Math.abs(d - 0.5); if (v > most) { most = v; best = i; } // rich water first, then one a little way out
+      const v = this.fishIn(i, p) / FISH.plain / WOOD_SQUARES * 2 - Math.abs(d - 0.5); if (v > most) { most = v; best = i; } // rich water first, then one a little way out
     }
     return best;
   }
@@ -629,9 +641,9 @@ export class Game {
   }
   /** A new boat for a fisher whose boat sank. It is out at once and brings fish from the next turn. The house may still need a repair of its own. */
   rebuildBoat(id) { if (this.boatBlocker(id)) return false; this.remember(); const w = this.worker(id); pay(this.stock(w.player, this.map.island[w.cell]), BOAT); w.boat = 0; return true; }
-  /** Ring the bell of one fisher: the boat comes home at once. It stays there, turn after turn, until releaseBoat: safe, but without any fish. Boats on lakes are never in danger and stay out. */
+  /** Ring the bell of one fisher: the boat comes home at once. It stays there, turn after turn, until releaseBoat: safe, but without any fish. On lakes it is the same: no waves or tornados get there, but the ice does. */
   ringBell(id) {
-    const w = this.worker(id); if (!this.active || w?.player !== this.s.current || this.winter || !this.atSea(w) || w.paused || inLake(this.map, w.ground)) return false;
+    const w = this.worker(id); if (!this.active || w?.player !== this.s.current || this.winter || !this.atSea(w) || w.paused) return false;
     this.remember(); this.worker(id).bell = true; return true;
   }
   /** The boat that the bell called home sails out and fishes again. */
@@ -666,7 +678,7 @@ export class Game {
   /** Is this worker in their hometown (or another one), not on the way? */
   inTown(w, town = w.home) { return w.target == null && !w.working && !w.build && w.cell === this.settlement(town)?.cell; }
   /** Workers without any work. */
-  idle(p = this.s.current) { return this.workersOf(p).filter((w) => !w.working && !w.build && w.slot == null); }
+  idle(p = this.s.current) { return this.workersOf(p).filter((w) => !w.working && !w.build && w.slot == null && !w.crew); }
   freeSlots(t) { return SLOTS[t.kind] - t.buildings.length - t.refineries.filter((r) => r.good !== 'silo').length; }
   /** Everything that is built onto a settlement: refineries, other buildings and homes. */
   works(t) { return [...t.refineries, ...t.buildings, ...(t.homes ?? [])]; }
@@ -701,8 +713,8 @@ export class Game {
   intact(b) { return b.stage >= BUILD_TURNS && !b.damaged; }
   /** What the buildings of a town add together to 'offense', 'happiness', … (see BUILDINGS). */
   effect(t, what) { return sum(t.buildings.map((b) => (this.intact(b) && BUILDINGS[b.kind][what] * (b.level ?? 1)) || 0)); }
-  /** Another story costs as much as the building, with timber and pottery instead of wood and bricks, and 1 crystal on top. */
-  growCost(b) { const out = {}; for (const [r, n] of [...Object.entries(BUILDINGS[b.kind].cost), ['crystal', 1]]) { const k = { wood: 'timber', brick: 'pottery' }[r] ?? r; out[k] = (out[k] ?? 0) + n; } return out; }
+  /** Another story costs as much as the building, with timber and pottery instead of wood and bricks, and UNIT crystals on top. */
+  growCost(b) { const out = {}; for (const [r, n] of [...Object.entries(BUILDINGS[b.kind].cost), ['crystal', UNIT]]) { const k = { wood: 'timber', brick: 'pottery' }[r] ?? r; out[k] = (out[k] ?? 0) + n; } return out; }
   /** Why a building can't get another story now: 'turn', 'never' (this kind stays as it is), 'top', 'city' (only cities do that), 'busy', 'damaged', 'goods', or null. */
   growBlocker(id) {
     const b = this.building(id), t = b && this.townOf(id); if (!this.active || !b || t.player !== this.s.current) return 'turn'; if (!BUILDINGS[b.kind].grows) return 'never'; if ((b.level ?? 1) >= LEVELS) return 'top';
@@ -719,6 +731,26 @@ export class Game {
     const t = this.settlement(id), b = BUILDINGS[kind]; if (!this.active || !b || t?.player !== this.s.current) return 'turn';
     return b.needs && b.needs !== t.kind ? 'city' : this.freeSlots(t) < 1 ? 'full' : has(this.stock(t.player, t.island), b.cost) ? null : 'goods';
   }
+  // ---------- firefighters: workers at a well or fountain, see firefighting.js ----------
+  /** The worker at this well or fountain, or null. */
+  crewOf(id) { return crewOf(this, id); }
+  atPost(w) { return atPost(this, w); }
+  /** Where a worker sets off: whoever stands at a well is in that town. */
+  base(w) { return this.atPost(w) ? this.townOf(w.crew.post).cell : w.cell; }
+  /** Takes a worker out of whatever they do. They walk home. */
+  sendHome(w) { sendHome(this, w); }
+  postBlocker(id) { return postBlocker(this, id); }
+  setPost(worker, id) { return setPost(this, worker, id); }
+  spotBlocker(worker, cell) { return spotBlocker(this, worker, cell); }
+  spotPlan(worker, cell) { return spotPlan(this, worker, cell); }
+  setSpot(worker, cell) { return setSpot(this, worker, cell); }
+  /** { x, z, r }: how far a well or fountain reaches. */
+  circleOf(b) { return circleOf(this, b); }
+  /** The squares a firefighter has chosen to put out next. */
+  spotOf(w) { const b = w.crew?.spot != null && this.building(w.crew.post); return b ? squaresAt(this, b, w.crew.spot) : []; }
+  squaresAt(b, cell) { return squaresAt(this, b, cell); }
+  /** The finished wells and fountains of player p that a fire they see burns close to. */
+  alarms(p = this.s.current) { return this.settlementsOf(p).flatMap((t) => t.buildings.filter((b) => fights(b) && this.intact(b) && threatened(this, b, p))); }
   /** Add one of BUILDINGS to a settlement, on `spot` (one of refinerySpots). */
   addBuilding(id, kind, spot = null) {
     if (this.buildingBlocker(id, kind)) return null; const spots = this.refinerySpots(id, kind); spot = spot ? spots.find((a) => String(a.tiles) === String(spot.tiles)) : spots[0]; if (!spot) return null;
@@ -729,10 +761,10 @@ export class Game {
   staff(id, slot = null, town = null) {
     const w = this.worker(id), t = w && this.settlement((slot != null && town) || w.home);
     if (!this.active || !t || w.player !== this.s.current || t.player !== w.player || (slot != null && ((this.refinery(t.id, slot)?.good ?? 'silo') === 'silo' || this.staffOf(t.id, slot)))) return null;
-    if (slot == null && (w.target ?? w.cell) === t.cell && w.slot == null) return null;
-    if (w.cell !== t.cell && this.turnsTo(w.cell, t.cell) == null) return null;
-    this.remember();
-    Object.assign(w, { slot, town: t.id === w.home ? null : t.id, target: w.cell === t.cell ? null : t.cell, working: false, build: false, stage: 0, trade: null, ground: null, paused: false, bell: false });
+    const at = this.base(w); if (slot == null && (w.target ?? w.cell) === t.cell && w.slot == null && !w.crew) return null;
+    if (at !== t.cell && this.turnsTo(at, t.cell) == null) return null;
+    this.remember(); w.cell = at;
+    Object.assign(w, { crew: null, slot, town: t.id === w.home ? null : t.id, target: w.cell === t.cell ? null : t.cell, working: false, build: false, stage: 0, trade: null, ground: null, paused: false, bell: false });
     return { turns: w.target == null ? 0 : this.turnsTo(w.cell, t.cell) };
   }
   pause(id, slot) { const r = this.refinery(id, slot); if (!this.active || !r || r.good === 'silo' || this.settlement(id).player !== this.s.current) return false; this.remember(); r.paused = !r.paused; return true; }
@@ -773,10 +805,10 @@ export class Game {
     } else this.remember();
     return { worker: this.addWorker(t), home };
   }
-  /** Give a crystal to the people of a town. */
+  /** Give crystals to the people of a town, enough for 1 point of offense. (t.crystals counts these points.) */
   giveCrystal(id) {
-    const t = this.settlement(id); if (!this.active || t?.player !== this.s.current || this.stock(t.player, t.island).crystal < 1) return false;
-    this.remember(); this.stock(t.player, t.island).crystal--; t.crystals++; return true;
+    const t = this.settlement(id); if (!this.active || t?.player !== this.s.current || this.stock(t.player, t.island).crystal < CRYSTAL) return false;
+    this.remember(); this.stock(t.player, t.island).crystal -= CRYSTAL; t.crystals++; return true;
   }
 
   // ---------- riders ----------
@@ -908,6 +940,7 @@ export class Game {
   moveWorkers(p) {
     const roads = this.ownRoads(p), moves = [];
     for (const w of this.workersOf(p)) {
+      if (w.crew) continue; // (firefighters move at the end of the turn, see endTurn)
       if (w.target != null) { const m = this.step(w, roads, 1); if (m.arrived && w.build) w.stage = 0; moves.push(m); }
       else if (w.build) {
         if (++w.stage >= BUILD_TURNS) Object.assign(w, { build: false, stage: 0, working: true }), this.startField(w);
@@ -996,7 +1029,7 @@ export class Game {
     const from = this.townSource(cell); if (!from) return null;
     this.remember();
     const spotted = this.spotted(p); if (from.stock) pay(from.stock, COSTS.town);
-    const t = { id: this.s.nextId++, player: p, founder: p, cell, island, kind: 'town', reach: 0, crystals: 0, happy: HAPPY_START, gift: { bread: 1, cheese: 0, smokedfish: 0, firewood: giftMost('firewood') }, refineries: [], buildings: [], homes: [], silos: [{ level: setup ? SILO_START : SILO_NEW, stage: BUILD_TURNS, given: setup ? SILO_START : SILO_NEW, ...(setup && !this.settlementsOf(p).length && { extra: SILO_FIRST }) }] };
+    const t = { id: this.s.nextId++, player: p, founder: p, cell, island, kind: 'town', reach: 0, crystals: 0, happy: HAPPY_START, gift: { bread: UNIT, cheese: 0, smokedfish: 0, firewood: giftMost('firewood') }, refineries: [], buildings: [], homes: [], silos: [{ level: setup ? SILO_START : SILO_NEW, stage: BUILD_TURNS, given: setup ? SILO_START : SILO_NEW, ...(setup && !this.settlementsOf(p).length && { extra: SILO_FIRST }) }] };
     t.name = suggestName(this.s.settlements, t); this.s.settlements.push(t); this.s.capitals[p] ??= t.id; this.player.from ??= island;
     const people = setup && this.s.startTowns === 1 ? START_WORKERS : 1; for (let k = 0; k < people; k++) this.addWorker(t);
     t.reach = reachFor(people, t.kind);
@@ -1008,7 +1041,7 @@ export class Game {
       this.s.setupTown = t.id;
       if (this.s.setupStep >= this.setupOrder.length - this.s.players.length) {
         const lands = new Set(claimed.filter((i) => !this.map.river?.[i] && !this.cleared(i)).map((i) => this.goodAt(i)));
-        for (const res of lands) this.stock(p, island)[res]++;
+        for (const res of lands) this.stock(p, island)[res] += UNIT;
       }
     }
     this.checkWinner(); this.uncover(p, spotted);
@@ -1075,7 +1108,7 @@ export class Game {
   // ---------- turns ----------
   /** Without wood and without a woodcutter a player could never build a road to the forest: then the people lay one pack of road for free. */
   needsHelp(p = this.s.current) { return this.s.players[p].voucher < ROAD_PACK && this.woodless(p); }
-  woodless(p) { return Object.values(this.s.players[p].stock).every((st) => !st.wood) && !this.workersOf(p).some((w) => (w.working || w.build) && this.goodOf(w) === 'wood' && (!w.working || w.paused || this.yieldOf(w) > 0)); }
+  woodless(p) { return Object.values(this.s.players[p].stock).every((st) => st.wood < COSTS.road.wood) && !this.workersOf(p).some((w) => (w.working || w.build) && this.goodOf(w) === 'wood' && (!w.working || w.paused || this.yieldOf(w) > 0)); }
   /** What still has to happen before the turn can end (null = it can). */
   /** Whose turn comes after this one. */
   get next() { const { s } = this; return s.phase === 'setup' ? this.setupOrder[s.setupStep + 1] ?? 0 : (s.current + 1) % s.players.length; }
@@ -1084,23 +1117,24 @@ export class Game {
     if (this.s.phase !== 'setup') return null;
     return this.s.setupTown == null ? 'town' : this.s.setupRoads < SETUP_ROADS ? 'road' : null;
   }
-  /** Ends the turn and starts the next one. Returns what happened: { moves, arrivals, harbors, lighthouses: finished ones, grown, weather, fires: [{ player, n, cell }] wood lost to a fire that spread, battered: ships that were hit, damaged: buildings, see wreck, income, lost: see spoils, made: see refining, sunk: [{ id, player, cell, cargo, boat }] (player null = a merchant, left: workers who had enough of their town, see leave in loyalty.js, boat = a fishing boat, id = its fisher), merchants: { coming, landed, gone, iced: frozen in since this round } }, or null. moves = of the player who
+  /** Ends the turn and starts the next one. Returns what happened: { moves, arrivals, harbors, lighthouses: finished ones, grown, weather, crews, doused: the firefighters of the player who ends the turn, see fight in firefighting.js, battered: ships that were hit, damaged: buildings, see wreck, income, lost: see spoils, made: see refining, sunk: [{ id, player, cell, cargo, boat }] (player null = a merchant, left: workers who had enough of their town, see leave in loyalty.js, boat = a fishing boat, id = its fisher), merchants: { coming, landed, gone, iced: frozen in since this round } }, or null. moves = of the player who
    *  ends the turn, arrivals = of the next player's workers. */
   endTurn() {
     if (this.endTurnBlocker()) return null;
-    const { s } = this, n = s.players.length, fires = [], struck = [];
+    const { s } = this, n = s.players.length, struck = []; let crews = { moves: [], doused: [] };
     this.feel(); this.undoStack = []; const turned = s.turned ?? []; delete s.turned; // towns that changed sides in this turn: [{ town, from }]
     let moves = [], season = null; const sunk = []; if (s.phase !== 'setup') struck.push(...this.wearOff(sunk), ...this.whirl((x) => s.tornados.some((t) => this.map.grid.distance(t.cell, x.cell) <= TORNADO_REACH), sunk));
     if (s.phase !== 'setup') sunk.push(...this.sinkBoats((c) => s.tornados.some((t) => this.map.grid.distance(t.cell, c) <= TORNADO_REACH)));
     if (s.phase === 'setup') {
       s.setupTown = null; s.setupRoads = 0;
-      if (++s.setupStep < this.setupOrder.length) { s.current = this.setupOrder[s.setupStep]; return { moves, arrivals: [], harbors: [], lighthouses: [], grown: [], weather: null, fires, battered: [], damaged: [], income: {}, lost: {}, made: [], sunk: [], raids: [], meals: [], left: [], turned: [], loads: [], season: null, merchants: { coming: [], landed: [], gone: [], iced: [] } }; }
+      if (++s.setupStep < this.setupOrder.length) { s.current = this.setupOrder[s.setupStep]; return { moves, arrivals: [], harbors: [], lighthouses: [], grown: [], weather: null, crews: [], doused: [], battered: [], damaged: [], income: {}, lost: {}, made: [], sunk: [], raids: [], meals: [], left: [], turned: [], loads: [], season: null, merchants: { coming: [], landed: [], gone: [], iced: [] } }; }
       s.phase = 'main'; s.current = 0; s.players.forEach((_, p) => pay(this.stock(p), START_GOODS, 1));
     } else {
+      crews = fight(this, s.current); // before the fires spread: they reach the flames where their player has seen them
       s.current = (s.current + 1) % n;
       const before = dayOf(s); if (s.current === 0) { pushBorders(this); s.round++; season = turnSeason(this, before); if (season) sunk.push(...season.sunk); } moves = this.moveTravellers(s.current); if (s.current === 0) sunk.push(...this.moveTornados(struck));
       for (const c in s.ash) if (--s.ash[c] <= 0) delete s.ash[c]; s.lush = s.lush.filter((l) => --l.turnsLeft > 0);
-      s.weather = s.weather.filter((w) => { if (w.lit) { fires.push(...this.burnOn(w)); return Object.keys(w.lit).length > 0; } if (--w.turnsLeft > 0) return true; if (w.kind === 'flood') s.lush.push(this.richSoil(w.cell)); return false; });
+      s.weather = s.weather.filter((w) => { if (w.lit) { this.burnOn(w); return Object.keys(w.lit).length > 0; } if (--w.turnsLeft > 0) return true; if (w.kind === 'flood') s.lush.push(this.richSoil(w.cell)); return false; });
       for (const c in s.waters) { const x = s.waters[c]; if (x.wait > 0) x.wait--; else if ((x.left += 1 / (FISH_REST * n)) >= 1) delete s.waters[c]; }
       for (const c in s.trees) if (--s.trees[c].turnsLeft <= 0) delete s.trees[c];
     }
@@ -1119,7 +1153,7 @@ export class Game {
     const meals = s.round > 1 ? serve(this, s.current) : []; // (everybody can choose the gifts first; what the refineries just made can be given, too)
     const left = leave(this, s.current, meals);
     for (const t of this.settlementsOf(s.current)) for (const r of [...this.works(t), ...t.silos]) if (r.rising) { if (--r.rising === 0) { delete r.rising; r.level = (r.level ?? 1) + 1; } } else if (r.stage < BUILD_TURNS) r.stage++;
-    this.feel(); for (const t of this.settlementsOf(s.current)) t.dawn = t.happy; return { moves, arrivals, harbors, lighthouses, grown, weather, fires, battered, damaged, income, lost, made, sunk, merchants, raids, meals, left, turned, loads, season };
+    this.feel(); for (const t of this.settlementsOf(s.current)) t.dawn = t.happy; return { moves, arrivals, harbors, lighthouses, grown, weather, crews: crews.moves, doused: crews.doused, battered, damaged, income, lost, made, sunk, merchants, raids, meals, left, turned, loads, season };
   }
 
   /** Borders move out by at most one worker's step per turn, and never move back. */
@@ -1156,25 +1190,16 @@ export class Game {
   burntCells() { return new Map(Object.entries(this.s.ash).map(([c, turnsLeft]) => [+c, { grown: 1 - turnsLeft / this.regrowth(+c), turnsLeft }])); }
   /** Can this square catch fire? It needs trees: no forest that was mostly cut or has burnt. Roads and huts in the forest don't stop a fire. */
   flammable(c) { const { s } = this; return this.goodAt(c) === 'wood' && !this.cleared(c) && !(c in s.ash) && !(s.trees[c]?.wood < this.woodFull(c) / 2) && !s.weather.some((w) => w.lit && c in w.lit); }
-  /** A fire moves on for one turn. Returns who loses wood: [{ player, n }] */
+  /** A fire moves on for one turn. */
   burnOn(w) {
     const { s, map } = this, n = s.players.length, k = w.turns - --w.turnsLeft;
+    const alone = n === 1 ? Object.keys(w.lit).map(Number) : []; // (with one player all of them burn out now, and the fire spreads from them as it does with more players)
     for (const c in w.lit) if (--w.lit[c] <= 0) { delete w.lit[c]; delete s.trees[c]; s.ash[c] = this.regrowth(+c); }
-    const front = new Set([...Object.keys(w.lit).map(Number)]), nb = [];
+    const front = new Set([...alone, ...Object.keys(w.lit).map(Number)]), nb = [];
     if (!w.calm && w.turnsLeft >= n) for (let q = Math.floor(FIRE_SPEED * (k - 1) / n + 1e-9); q < Math.floor(FIRE_SPEED * k / n + 1e-9); q++) {
-      const next = new Set(); for (const c of front) for (const j of map.grid.touching(c, nb)) if (!(j in w.lit) && !next.has(j) && this.flammable(j) && chance(j * 31 + q * 7 + w.id) > 0.25) next.add(j); // (uneven, like a real fire)
+      const next = new Set(); for (const c of front) for (const j of map.grid.touching(c, nb)) if (!(j in w.lit) && !next.has(j) && !w.wet?.includes(j) && this.flammable(j) && chance(j * 31 + q * 7 + w.id) > 0.25) next.add(j); // (uneven, like a real fire)
       for (const j of next) { w.lit[j] = n; front.add(j); }
     }
-    return this.scorch(w);
-  }
-  /** Players whose woodcutters work where it burns lose half of their wood on that island, at most WEATHER_LOSS, once per fire. */
-  scorch(w) {
-    const out = [];
-    for (const x of this.s.workers) {
-      if (!x.working || w.hurt.includes(x.player) || !(x.cell in w.lit || (x.area != null && this.woodCells(x.area, x.player).some((c) => c in w.lit)))) continue;
-      w.hurt.push(x.player); const st = this.stock(x.player, this.map.island[x.cell]), n = Math.min(WEATHER_LOSS, Math.floor(st.wood / 2)); st.wood -= n; out.push({ player: x.player, n, cell: x.cell });
-    }
-    return out;
   }
   /** What bad weather strikes this kind of land now, and how much more often than usual. In summer corn can also dry up; in winter a blizzard may hit any land (`wide`). */
   skyKind(terrain) {
@@ -1191,17 +1216,16 @@ export class Game {
     const cell = from[Math.floor(this.rand() * from.length)], terrain = TERRAIN[map.terrain[cell]], [kind, often] = flood ? ['flood', weatherShare(this, 'flood')] : this.skyKind(terrain), wide = kind === 'storm' && this.winter; if (luck >= often) return null; const turns = WEATHER_ROUNDS[kind] * s.players.length;
     if (kind === 'fire') {
       const start = map.grid.within(cell, FIRE_START).filter((i) => this.flammable(i)).sort((a, b) => map.grid.distance(a, cell) - map.grid.distance(b, cell))[0]; if (start === undefined) return null;
-      const f = { id: s.nextId++, cell: start, terrain, kind, turnsLeft: turns, turns, hurt: [], lit: Object.fromEntries([start, ...map.grid.touching(start, []).filter((i) => this.flammable(i))].map((i) => [i, s.players.length])) };
-      s.weather.push(f); return { ...f, losses: this.scorch(f).map((x) => ({ ...x, res: 'wood', died: false })) };
+      const f = { id: s.nextId++, cell: start, terrain, kind, turnsLeft: turns, turns, lit: Object.fromEntries([start, ...map.grid.touching(start, []).filter((i) => this.flammable(i))].map((i) => [i, s.players.length])) };
+      s.weather.push(f); return { ...f, losses: [] };
     }
     const w = { id: s.nextId++, cell, terrain, kind, turnsLeft: turns, turns, ...(wide && { wide }), ...(kind === 'gale' && { ...surf(map, cell), hurt: [] }) }; if (kind === 'gale') { s.brew.push({ wave: w, wait: s.players.length }); return null; } // (every player has a turn to get ready, if a lighthouse warns them)
     const area = new Set(this.patch(w)), losses = [];
     for (let p = 0; p < s.players.length; p++) {
       const there = this.workersOf(p).filter((x) => x.working && x.trade !== 'fish' && (x.field?.some((c) => area.has(c)) || area.has(x.cell))); if (!there.length) continue;
-      const res = TERRAIN_RESOURCE[terrain] ?? 'fish', st = this.stock(p, map.island[there[0].cell]), n = SPOILS.includes(kind) ? Math.min(WEATHER_LOSS, Math.floor(st[res] / 2)) : 0; st[res] -= n;
-      const miners = there.filter((x) => this.goodAt(x.cell) === 'ore'), died = kind === 'storm' && miners.length > 0 && this.workerCount(p) > SAFE_WORKERS && this.rand() < WORKER_DEATH; let { cell } = there[0]; // where to look
-      if (died) { const dead = miners[Math.floor(this.rand() * miners.length)]; s.workers = s.workers.filter((x) => x !== dead); cell = dead.cell; }
-      losses.push({ player: p, res, n, died, cell });
+      const miners = there.filter((x) => this.goodAt(x.cell) === 'ore'), died = kind === 'storm' && miners.length > 0 && this.workerCount(p) > SAFE_WORKERS && this.rand() < WORKER_DEATH;
+      if (!died) continue; const dead = miners[Math.floor(this.rand() * miners.length)]; s.workers = s.workers.filter((x) => x !== dead);
+      losses.push({ player: p, cell: dead.cell });
     }
     s.weather.push(w);
     return { ...w, losses };
@@ -1357,7 +1381,7 @@ export class Game {
       }
     }
     if (s.round >= PIRATE_ROUND && s.pirates.length < PIRATES && this.rand() < PIRATE_CHANCE) {
-      const sea = this.deepSea().filter((i) => this.lawless(i) && s.ships.every((x) => grid.distance(x.cell, i) > PIRATE_SIGHT + 1)); if (sea.length) { const cell = sea[Math.floor(this.rand() * sea.length)], cargo = emptyGoods(); for (let k = 0; k < PIRATE_CHEST; k++) cargo[RESOURCES[Math.floor(this.rand() * RESOURCES.length)]]++; s.pirates.push({ id: s.nextId++, cell, target: null, hp: HEALTH, cargo, trail: [cell] }); }
+      const sea = this.deepSea().filter((i) => this.lawless(i) && s.ships.every((x) => grid.distance(x.cell, i) > PIRATE_SIGHT + 1)); if (sea.length) { const cell = sea[Math.floor(this.rand() * sea.length)], cargo = emptyGoods(); for (let k = 0; k < PIRATE_CHEST; k++) cargo[RESOURCES[Math.floor(this.rand() * RESOURCES.length)]] += UNIT; s.pirates.push({ id: s.nextId++, cell, target: null, hp: HEALTH, cargo, trail: [cell] }); }
     }
     return raids;
   }
@@ -1407,10 +1431,10 @@ export class Game {
   /** What a merchant offers at this harbor: gives something its owner has little of, for one of two goods they have or make more of. */
   offerFor(h) {
     const st = this.stock(h.player, h.island), at = this.store(h.island), inc = this.income(h.player)[at] ?? emptyGoods(), worth = (r) => (RAW_OF[r] ? 2 : 1);
-    const have = Object.fromEntries(RESOURCES.map((r) => [r, st[r] + 4 * inc[r]])); for (const m of this.refining(h.player)) if (m.island === at) have[m.good] += 4 * m.amount;
+    const have = Object.fromEntries(RESOURCES.map((r) => [r, (st[r] + 4 * inc[r]) / UNIT])); for (const m of this.refining(h.player)) if (m.island === at) have[m.good] += 4 * m.amount / UNIT;
     const draw = (list, weight) => { let k = this.rand() * list.reduce((n, r) => n + weight(r), 0); return list.find((r) => (k -= weight(r)) < 0) ?? list[list.length - 1]; };
-    const res = draw(RESOURCES, (r) => 1 / (1 + have[r]) ** 2 / worth(r)), n = 2, wants = [];
-    for (let k = 0; k < 2; k++) { const w = draw(RESOURCES.filter((r) => r !== res && !wants.some((x) => x.res === r)), (r) => 0.05 + (have[r] / worth(r)) ** 2); wants.push({ res: w, n: Math.ceil(n * worth(res) * MERCHANT_MARGIN / worth(w)) }); }
+    const res = draw(RESOURCES, (r) => 1 / (1 + have[r]) ** 2 / worth(r)), n = MERCHANT_GIVES, wants = [];
+    for (let k = 0; k < 2; k++) { const w = draw(RESOURCES.filter((r) => r !== res && !wants.some((x) => x.res === r)), (r) => 0.05 + (have[r] / worth(r)) ** 2); wants.push({ res: w, n: UNIT * Math.ceil(n * worth(res) * MERCHANT_MARGIN / worth(w) / UNIT) }); }
     return { gives: { res, n }, wants };
   }
   /** Can the current player give this merchant `res`? */

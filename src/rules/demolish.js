@@ -1,9 +1,9 @@
 // Taking things down again. Plain rules, no drawing.
 //
 // Half of what a thing cost comes back, every good rounded down. Upgrades go first, one per click: a story, a paid level of a silo, the stone of a road.
-// ROADS go in stretches: from one junction, town, harbor or workshop to the next. Their price counts in whole packs, as they were bought. But every ROAD_PACK squares bring at least 1 wood, and shorter pieces add up (player.scrap): as they cost 1 wood, building and removing can't make any.
+// ROADS go in stretches: from one junction, town, harbor or workshop to the next. Their price counts in whole packs, as they were bought. But every ROAD_PACK squares bring at least the wood of one pack, and shorter pieces add up (player.scrap): as they cost just that, building and removing can't make any.
 //        A stretch that a workshop with a worker needs to get its goods to town stays until the worker is sent home. If there is another way, it can go.
-//        Each free starting road (`free`) brings 1 wood however short it is, but only once (`spent`: some of it is gone already), so that nobody gets stuck without wood.
+//        Each free starting road (`free`) brings the wood of one pack however short it is, but only once (`spent`: some of it is gone already), so that nobody gets stuck without wood.
 // WORKERS of a workshop or refinery go home and are free again. The worker on the top floor of a home moves away for good, so it has to be a free one.
 // Towns stay, and so do the silo levels they came with. Everything can be undone until the turn ends.
 import { WATER } from '../map/mapData.js';
@@ -12,9 +12,11 @@ import { CORE, tileCells } from '../map/townPlan.js';
 import { NOBODY, claimSea } from './borders.js';
 import { ways, route, reroute } from './loads.js';
 import { sendHome } from './loyalty.js';
-import { BRIDGE, BRIDGE_STONE, BUILDINGS, BUILD_TURNS, COSTS, HOME_COST, PAVE_PACK, REFINERY_NAMES, ROAD_PACK, ROAD_REACH, TRADES, WATERS, siloCost } from './constants.js';
+import { BRIDGE, BRIDGE_STONE, BUILDINGS, BUILD_TURNS, COSTS, HOME_COST, PAVE_PACK, PAVE_STONE, REFINERY_NAMES, ROAD_PACK, ROAD_REACH, TRADES, UNIT, WATERS, siloCost } from './constants.js';
 
 const back = (cost) => Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.floor(n / 2)]).filter(([, n]) => n > 0));
+/** For roads, in whole packs: otherwise many short pieces would bring back more than they cost. */
+const backPacks = (cost) => Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, UNIT * Math.floor(n / UNIT / 2)]).filter(([, n]) => n > 0));
 const squares = (n) => plural(n, 'square'), FLOORS = ['', '', M`second`, M`third`], link = (a, b) => (a < b ? `${a},${b}` : `${b},${a}`);
 
 /** What a click on this cell removes: { what, text, note, tiles: cells, refund: { wood: 1, … }, warning, blocker, act }, or null if nothing of the current player stands there. text: reads well after “Remove:”; note: a sentence on what happens then, warning: one on what is lost; blocker: one on why it can't be removed. act() does it. */
@@ -43,7 +45,7 @@ function refinery(game, t, r) {
   return { what: cap(name), text: T`the ${name}`, note: w ? w.home === t.id ? T`Its worker is free again.` : T`Its worker goes home and is free again.` : T`Its place in the town is free again.`, tiles: r.cells, refund: back(COSTS.refinery), at: t.island, act: () => { if (w) sendHome(game, w); t.refineries.splice(t.refineries.indexOf(r), 1); } };
 }
 function building(game, t, b) {
-  const def = BUILDINGS[b.kind], up = b.rising || (b.level ?? 1) > 1; if (!up) return { what: cap(def.name), text: T`the ${def.name}`, note: T`Its place in the town is free again.`, tiles: b.cells, refund: back(def.cost), at: t.island, act: () => { t.buildings.splice(t.buildings.indexOf(b), 1); } };
+  const def = BUILDINGS[b.kind], w = game.crewOf(b.id), up = b.rising || (b.level ?? 1) > 1; if (!up) return { what: cap(def.name), text: T`the ${def.name}`, note: w ? T`Its worker goes home and is free again.` : T`Its place in the town is free again.`, tiles: b.cells, refund: back(def.cost), at: t.island, act: () => { if (w) sendHome(game, w); t.buildings.splice(t.buildings.indexOf(b), 1); } };
   const n = (b.level ?? 1) + (b.rising ? 1 : 0); return { what: T`${cap(def.name)}, ${FLOORS[n]} story`, text: T`the ${FLOORS[n]} story of the ${def.name}`, note: b.rising ? T`The new story is not built. The rest stays.` : T`The rest stays.`, tiles: b.cells, refund: back(game.growCost(b)), at: t.island, act: () => { if (b.rising) delete b.rising; else b.level--; } };
 }
 function home(game, t, h) {
@@ -90,10 +92,10 @@ function road(game, cell) {
   const stone = gone.filter((c) => s.stone[c] && !others.has(c) && !towns.has(c)), tiles = gone.filter((c) => !towns.has(c)), between = cells.filter((c) => !towns.has(c)); // between: for a link so short that both its squares stay
   if (stone.length) {
     const bridges = cells.filter((c, k) => stone.includes(c) && river(c) && !(k && river(cells[k - 1]) && stone.includes(cells[k - 1]))).length, packs = Math.ceil(stone.filter((c) => !river(c)).length / PAVE_PACK);
-    return { what: T`Stone road`, text: T`the stone on ${squares(stone.length)} of road`, note: T`It becomes a dirt road again.`, tiles: stone, refund: back({ ore: packs + BRIDGE_STONE * bridges }), at, act: () => { for (const c of stone) delete s.stone[c]; } };
+    return { what: T`Stone road`, text: T`the stone on ${squares(stone.length)} of road`, note: T`It becomes a dirt road again.`, tiles: stone, refund: backPacks({ ore: PAVE_STONE * packs + BRIDGE_STONE * bridges }), at, act: () => { for (const c of stone) delete s.stone[c]; } };
   }
   const paid = links.filter((l) => !l[2]), wet = new Set(paid.flatMap(([a, b]) => [a, b]).filter((c) => river(c) && gone.includes(c))).size, cost = { ...COSTS.road }; for (const r in cost) cost[r] *= Math.ceil(paid.length / ROAD_PACK); for (const r in BRIDGE) cost[r] = (cost[r] ?? 0) + BRIDGE[r] * wet;
-  const refund = back(cost), scrap = (s.players[p].scrap ?? 0) + links.length; if (!refund.wood && (gift || scrap >= ROAD_PACK)) refund.wood = 1;
+  const refund = backPacks(cost), scrap = (s.players[p].scrap ?? 0) + links.length; if (!refund.wood && (gift || scrap >= ROAD_PACK)) refund.wood = COSTS.road.wood;
   const cut = new Set(links.map(([a, b]) => link(a, b))), left = s.roads.flatMap((r) => {
     if (r.player !== p || !r.cells.some((c, k) => k && cut.has(link(r.cells[k - 1], c)))) return [r]; const parts = [[r.cells[0]]];
     for (let k = 1; k < r.cells.length; k++) if (cut.has(link(r.cells[k - 1], r.cells[k]))) parts.push([r.cells[k]]); else parts.at(-1).push(r.cells[k]);
@@ -103,7 +105,7 @@ function road(game, cell) {
   const linked = () => { const net = ways(game, p); return { net, shops: game.workersOf(p).filter((w) => (w.working || (w.build && w.target == null)) && route(game, w.cell, p, net)) }; }, was = s.roads, before = linked().shops; s.roads = left; const now = linked(); s.roads = was;
   const lost = before.filter((w) => !now.shops.includes(w)).map((w) => T`the ${TRADES[game.goodOf(w)]}`), hit = (x) => x.player === p && x.cells.some((c, k) => k > x.at && cut.has(link(x.cells[k - 1], c))), stuck = s.loads.filter((x) => hit(x) && !now.net.cost.has(x.cells[x.at])).reduce((n, x) => n + x.n, 0);
   const blocker = lost.length ? T`Send ${listed(lost)} home first. This road takes the goods to town.` : undefined, warning = stuck ? T`Goods on this road are lost: ${stuck}.` : '';
-  return { what: wet ? T`Road with a bridge` : T`Road`, text: tiles.length ? T`${squares(tiles.length)} of road${wet ? T` with a bridge` : ''}` : T`the short link between two crossings`, note: refund.wood ? T`Up to the next crossing, town or workshop.` : T`Short pieces add up: every ${ROAD_PACK} squares bring back 1 wood.`, tiles: tiles.length ? tiles : between, refund, at, blocker, ...(warning && { warning }), act: () => {
+  return { what: wet ? T`Road with a bridge` : T`Road`, text: tiles.length ? T`${squares(tiles.length)} of road${wet ? T` with a bridge` : ''}` : T`the short link between two crossings`, note: refund.wood ? T`Up to the next crossing, town or workshop.` : T`Short pieces add up: every ${ROAD_PACK} squares bring back ${COSTS.road.wood} wood.`, tiles: tiles.length ? tiles : between, refund, at, blocker, ...(warning && { warning }), act: () => {
     s.players[p].scrap = refund.wood ? 0 : scrap;
     const ids = new Set(); s.roads = left.map((r) => (ids.has(r.id) ? { ...r, id: s.nextId++ } : (ids.add(r.id), r)));
     const still = new Set(s.roads.flatMap((r) => r.cells)); for (const c of cells) if (!still.has(c)) delete s.stone[c];

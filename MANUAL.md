@@ -122,7 +122,7 @@ One computer is the **host**. It runs the game with `start.command` (Mac or Linu
 
 1. Each player places **one town** on the main island. It comes with 2 workers, each with a home, and a silo. As long as such a place is left, the town must have at least 9 usable squares each of forest, hills and corn land inside its border.
 2. Each player builds **2 free roads**, each up to 8 squares long.
-3. Everybody gets the starting goods: **5 bread, 4 wood and 1 brick**, and 1 raw good for every kind of land inside the border of the town.
+3. Everybody gets the starting goods: **50 bread, 40 wood and 10 bricks**, and 10 raw goods for every kind of land inside the border of the town.
 
 The land of the main island is known to everybody. Once all first towns and roads stand, a [light fog](#light-fog-on-the-main-island) hides what others do there. The rest of the world is unexplored, and every player explores it on their own.
 
@@ -180,21 +180,21 @@ Raw goods come from the land and the sea. Refineries turn them into refined good
 
 | What | Price | Time |
 |---|---|---|
-| Road, per 3 squares | 1 wood | at once |
-| Bridge, per river square | 1 wood, on top of the road | at once |
-| Stone road, per 4 squares | 1 stone | at once |
-| Stone bridge | 2 stone for the whole bridge | at once |
-| Town | 3 wood, 2 bricks, 2 corn | at once |
-| City (upgrade of a town) | 3 stone, 3 timber, 3 pottery, 1 cheese | at once |
-| Home for one worker in a town | 1 wood, 1 brick | at once |
-| Home for one worker in a city | 1 timber, 1 brick, 1 pottery | at once |
+| Road, per 3 squares | 10 wood | at once |
+| Bridge, per river square | 10 wood, on top of the road | at once |
+| Stone road, per 4 squares | 10 stone | at once |
+| Stone bridge | 20 stone for the whole bridge | at once |
+| Town | 30 wood, 20 bricks, 20 corn | at once |
+| City (upgrade of a town) | 30 stone, 30 timber, 30 pottery, 10 cheese | at once |
+| Home for one worker in a town | 10 wood, 10 bricks | at once |
+| Home for one worker in a city | 10 timber, 10 bricks, 10 pottery | at once |
 | Workshop | free | travel + 2 turns |
-| Refinery, any kind | 1 wood, 2 bricks | 2 turns |
-| Harbor | 3 wood, 2 bricks | 2 turns |
-| Ship | 3 wood, 1 brick | at once |
-| Lighthouse | 3 wood, 3 timber, 6 bricks, 3 stone, 2 crystals | 2 turns |
-| Rider | 2 bread, 1 cheese | at once |
-| New fishing boat after one sank | 2 wood, 1 stone | at once |
+| Refinery, any kind | 10 wood, 20 bricks | 2 turns |
+| Harbor | 30 wood, 20 bricks | 2 turns |
+| Ship | 30 wood, 10 bricks | at once |
+| Lighthouse | 30 wood, 30 timber, 60 bricks, 30 stone, 20 crystals | 2 turns |
+| Rider | 20 bread, 10 cheese | at once |
+| New fishing boat after one sank | 20 wood, 10 stone | at once |
 
 Town buildings are listed in [section 11](#11-town-buildings), silos in [section 12](#12-storage) and repairs in [section 24](#24-damage-and-repair).
 
@@ -288,22 +288,22 @@ These are the usual amounts per turn. Happiness and seasons change them. Parts o
 
 | Workshop | Per turn |
 |---|---|
-| Brickmaker, miner | 1, on fertile land 2 |
-| Farmer, cowherd | 1 for every 6 squares of the right land, fertile squares count double |
-| Woodcutter | up to 4, depends on the trees in the circle |
-| Fisher | up to 2.4 in rich waters, up to 1.2 elsewhere, depends on the fish in the circle |
+| Brickmaker, miner | 10, on fertile land 20 |
+| Farmer, cowherd | 10 for every 6 squares of the right land, fertile squares count double |
+| Woodcutter | up to 40, depends on the trees in the circle |
+| Fisher | up to 24 in rich waters, up to 12 elsewhere, depends on the fish in the circle |
 
 ### Fields and pastures
 
 - A new farm takes 4 squares by itself. With **Adjust field** or **Adjust pasture** you outline up to **9 squares**, for free and as often as you like.
 - The squares must be in one piece that touches the house, and within about 5½ squares of it.
-- A full field brings 1½ goods per turn, or 3 if all of it is fertile.
+- A full field brings 15 goods per turn, or 30 if all of it is fertile.
 - Squares on the wrong kind of land are allowed, but bring nothing.
 
 ### Woodcutters
 
 - A woodcutter works in a circle of 13 squares. You can move the circle for free, up to 8 squares from the hut. At that distance it brings half as much.
-- A square holds up to 3 wood in thick forest and less in thin forest. Fertile forest is the thickest.
+- A square holds up to 30 wood in thick forest and less in thin forest. Fertile forest is the thickest.
 - With half of the wood left, the woodcutter brings half as much.
 - A square grows back **7 rounds** after wood was last cut there.
 
@@ -315,7 +315,8 @@ These are the usual amounts per turn. Happiness and seasons change them. Parts o
 - At first the boat fishes within about 10 squares, at sea in your own waters. You can move the circle up to 32 squares away by water, where it brings half as much. It may lie outside your waters, but not in those of a rival.
 - Fishing boats keep about 3 squares apart.
 - The fish get fewer where a boat works. Empty water fills up again within **7 rounds**, but only while nobody fishes there.
-- **Ring the bell** calls the boat home. It is safe there, but brings no fish until you release it.
+- **Ring the bell** calls the boat home, at sea and on lakes. It is safe there, but brings no fish until you release it.
+- High waves and tornados never reach lakes. But lakes freeze, and a boat that is still out then gets [stuck in the ice](#ice), as at sea.
 
 ## 10. Towns, cities and refineries
 
@@ -340,36 +341,50 @@ These are the usual amounts per turn. Happiness and seasons change them. Parts o
 ### Refineries
 
 - Each needs 1 worker, who can come from any of your towns on the continent.
-- It turns up to **2 raw goods into 2 refined goods** per turn. Happiness and schools change that.
+- It turns up to **20 raw goods into 20 refined goods** per turn. Happiness and schools change that.
 - The sawmill and the bakery cover 2 squares, all others 1.
 - Pause a refinery to save raw goods for building.
 
 ## 11. Town buildings
 
-They need no worker, but each takes one of the places of the town, and 2 turns to build. You can build the same kind several times, and the effects add up. A damaged building has no effect until it is repaired.
+They need no worker, except for a well or fountain that is to fight fires (see below). Each takes one of the places of the town, and 2 turns to build. You can build the same kind several times, and the effects add up. A damaged building has no effect until it is repaired.
 
 ### In towns and cities
 
 | Building | Squares | Price | Effect |
 |---|---|---|---|
-| Small statue | 1 × 2 | 2 bricks, 1 wood, 2 stone | +1 offense |
-| Small park | 2 × 2 | 2 wood, 1 brick, 1 bread | +1 happiness |
-| Market | 2 × 2 | 3 wood, 2 bricks, 1 bread | Merchants come 1.5 times as often |
-| Well | 1 × 1 | 2 bricks, 1 wood, 1 stone | No fire damage within 2 squares |
-| Watchtower | 1 × 1 | 2 wood, 2 bricks, 2 stone | +1 defense |
-| School | 1 × 2 | 3 bricks, 2 wood, 1 bread | +10% efficiency for the refineries of this town |
+| Small statue | 1 × 2 | 20 bricks, 10 wood, 20 stone | +1 offense |
+| Small park | 2 × 2 | 20 wood, 10 bricks, 10 bread | +1 happiness |
+| Market | 2 × 2 | 30 wood, 20 bricks, 10 bread | Merchants come 1.5 times as often |
+| Well | 1 × 1 | 20 bricks, 10 wood, 10 stone | No fire damage within 2 squares. A worker puts out 2 × 2 squares of fire, up to 8 squares away |
+| Watchtower | 1 × 1 | 20 wood, 20 bricks, 20 stone | +1 defense |
+| School | 1 × 2 | 30 bricks, 20 wood, 10 bread | +10% efficiency for the refineries of this town |
 
 ### Only in cities
 
 | Building | Squares | Price | Effect |
 |---|---|---|---|
-| Large statue | 2 × 2 | 3 pottery, 2 timber, 1 crystal | +2 offense |
-| Large park | 3 × 3 | 3 timber, 3 pottery, 1 cheese | +2 happiness |
-| Market hall | 2 × 3 | 4 timber, 3 pottery, 2 smoked fish | Merchants come 2 times as often |
-| Fountain | 2 × 2 | 4 pottery, 1 timber, 1 crystal | No fire damage within 4 squares |
-| Fortress | 2 × 2 | 4 timber, 3 pottery, 4 stone | +2 defense |
-| University | 2 × 3 | 4 pottery, 4 timber, 2 crystals | +20% efficiency for the refineries of this city |
-| Theater | 2 × 2 | 3 pottery, 4 timber, 1 crystal | +2 happiness |
+| Large statue | 2 × 2 | 30 pottery, 20 timber, 10 crystals | +2 offense |
+| Large park | 3 × 3 | 30 timber, 30 pottery, 10 cheese | +2 happiness |
+| Market hall | 2 × 3 | 40 timber, 30 pottery, 20 smoked fish | Merchants come 2 times as often |
+| Fountain | 2 × 2 | 40 pottery, 10 timber, 10 crystals | No fire damage within 4 squares. A worker puts out 3 × 3 squares of fire, up to 10 squares away |
+| Fortress | 2 × 2 | 40 timber, 30 pottery, 40 stone | +2 defense |
+| University | 2 × 3 | 40 pottery, 40 timber, 20 crystals | +20% efficiency for the refineries of this city |
+| Theater | 2 × 2 | 30 pottery, 40 timber, 10 crystals | +2 happiness |
+
+### Fighting fires
+
+A well or fountain needs **1 worker** to put out a forest fire. The small protection right around it works without one.
+
+1. Click the town, open **Buildings** and choose **Send a free worker**. Somebody who rests in this town is there at once, everybody else walks. If nobody is free, send a worker home from another job first.
+2. Click the **target button** and then the squares to put out, inside the circle around the well or fountain. You can choose other squares at any time.
+3. At the end of your turn, before the fire spreads, the firefighter walks there with the water, puts out the squares and walks back for more. Then you choose the next squares.
+
+- Firefighters walk as fast as all workers: 8 squares per turn, 16 on a road, 32 on a stone road. What is left of the turn after putting out a fire is used for the way back.
+- They put out one area per walk, and at most one per turn. If nothing burns there yet, they wait beside it with the water.
+- Squares that were put out keep their trees and don't catch this fire again.
+- Firefighters never burn. When the fire is over they walk back and stay at the well until you send them home.
+- **Be early:** a new fire is only 3 × 3 squares. A fountain with a worker already there can often stop it at once. A well only slows it down.
 
 Markets and market halls only help if you have a harbor at the sea on the same continent.
 
@@ -379,28 +394,28 @@ In a city, some buildings can get a second story. It **doubles the effect**, tak
 
 | Building | Price of the second story |
 |---|---|
-| Market | 3 timber, 2 pottery, 1 bread, 1 crystal |
-| Watchtower | 2 timber, 2 pottery, 2 stone, 1 crystal |
-| School | 3 pottery, 2 timber, 1 bread, 1 crystal |
-| Market hall | 4 timber, 3 pottery, 2 smoked fish, 1 crystal |
-| Fortress | 4 timber, 3 pottery, 4 stone, 1 crystal |
-| University | 4 pottery, 4 timber, 3 crystals |
-| Theater | 3 pottery, 4 timber, 2 crystals |
+| Market | 30 timber, 20 pottery, 10 bread, 10 crystals |
+| Watchtower | 20 timber, 20 pottery, 20 stone, 10 crystals |
+| School | 30 pottery, 20 timber, 10 bread, 10 crystals |
+| Market hall | 40 timber, 30 pottery, 20 smoked fish, 10 crystals |
+| Fortress | 40 timber, 30 pottery, 40 stone, 10 crystals |
+| University | 40 pottery, 40 timber, 30 crystals |
+| Theater | 30 pottery, 40 timber, 20 crystals |
 
 ## 12. Storage
 
 - Raw and refined goods count together, and all your silos on a continent share their room.
-- Every town comes with a level 1 silo. A silo has 4 levels, with room for **10 goods per level**. The silo of your first town holds 5 more at every level.
+- Every town comes with a level 1 silo. A silo has 4 levels, with room for **100 goods per level**. The silo of your first town holds 50 more at every level.
 
 | Silo | Price |
 |---|---|
-| Level 2 | 3 wood |
-| Level 3 | 6 wood, 3 stone |
-| Level 4 | 9 wood, 6 stone |
-| Second silo of a city, level 1 | 3 wood, takes 2 turns |
-| Second silo, level 2 | 6 wood, 3 stone |
-| Second silo, level 3 | 9 wood, 6 stone |
-| Second silo, level 4 | 12 wood, 9 stone |
+| Level 2 | 30 wood |
+| Level 3 | 60 wood, 30 stone |
+| Level 4 | 90 wood, 60 stone |
+| Second silo of a city, level 1 | 30 wood, takes 2 turns |
+| Second silo, level 2 | 60 wood, 30 stone |
+| Second silo, level 3 | 90 wood, 60 stone |
+| Second silo, level 4 | 120 wood, 90 stone |
 
 Higher levels are ready at once.
 
@@ -409,7 +424,7 @@ Higher levels are ready at once.
 ## 13. Roads and deliveries
 
 - Roads are paid in packs of 3 squares. Squares you don't use are a voucher for your next road, anywhere.
-- If you start a turn without any wood and without a working woodcutter, your voucher is filled up to 3 squares, so that you can reach a forest.
+- If you start a turn with less than 10 wood and without a working woodcutter, your voucher is filled up to 3 squares, so that you can reach a forest.
 - Roads of different players may cross. A road can't pass closer than 3 squares to a rival's town.
 - **Deliveries:** goods roll along your roads to the town they reach first, and count only once they arrive. They roll **4 squares per turn on dirt** and **8 on stone**.
 - **Stone road:** click a place on your road, and it is paved from there to town. Unused squares are a voucher here, too. A bridge is paved as a whole.
@@ -440,14 +455,14 @@ Your **capital** is the first town you founded. If you lose it, your oldest town
 
 | Good | How much |
 |---|---|
-| Bread | 1 feeds 5 workers |
-| Cheese or smoked fish | 1 feeds 10 workers |
-| Pottery, in cities | 1 for every 5 workers |
-| Firewood in winter, where snow lies | 0.4 for every worker, rounded up to the next half for the town |
-| Firewood in winter, below the snow | 0.2 for every worker, rounded up to the next half for the town |
+| Bread | 2 for every worker |
+| or cheese or smoked fish | 1 for every worker |
+| Pottery, in cities | 2 for every worker |
+| Firewood in winter, where snow lies | 4 for every worker |
+| Firewood in winter, below the snow | 2 for every worker |
 
 - **At least half of the people must be fed with bread.** Cheese and smoked fish can only feed the other half.
-- You set with sliders how much each town may take per turn: up to 3 of each good and up to 5 firewood, in steps of a half.
+- You set with sliders how much each town may take per turn: up to 30 of each good and up to 50 firewood.
 - People only take what helps them. The rest stays in storage. If there isn't enough, older towns come first.
 
 ### What happiness does
@@ -473,7 +488,7 @@ Every town has two values:
 | Source | Offense | Defense |
 |---|---|---|
 | By itself | 0 | 1 |
-| Each crystal given to the town, for good | +1 | |
+| Every 10 crystals given to the town, for good | +1 | |
 | Small statue, large statue | +1, +2 | |
 | Watchtower, fortress | | +1, +2 (doubled with a second story) |
 
@@ -491,7 +506,7 @@ Riders can go to any place on land, also into the fog, and explore about 5 squar
 
 1. Send riders to the gate of a rival's town.
 2. The owner has **one turn** to react.
-3. In your next turn, your riders bring the offense of the towns that sent them. Every town counts once, however many riders it sent. You can add crystals, 1 for each point that is missing.
+3. In your next turn, your riders bring the offense of the towns that sent them. Every town counts once, however many riders it sent. You can add crystals, 10 for each point that is missing.
 4. If the sum is **higher than the defense** of the town, it is yours, with its people, buildings and land. For a city, the defense counts double.
 
 A player's last town can't be turned. A turned town starts with a happiness of 0 and an offense from only the crystals you added and its statues.
@@ -499,7 +514,7 @@ A player's last town can't be turned. A turned town starts with a happiness of 0
 ### Winning over a worker
 
 1. Send a rider to the workshop of a rival's worker. The owner has one turn to react.
-2. In your next turn, pay **the defense of the worker's town (rounded down) + 1 in crystals**.
+2. In your next turn, pay crystals: **10 times the defense of the worker's town (rounded down), plus 10**.
 3. The worker leaves for one of your towns on the same continent. They need a home there, which you pay as usual, unless one stands empty.
 
 ## 17. Harbors, ships and new islands
@@ -523,7 +538,7 @@ A player's last town can't be turned. A turned town starts with a happiness of 0
 |---|---|
 | Built at | a finished harbor that isn't damaged or flooded |
 | Way per turn | 14 squares |
-| Cargo | 20 goods |
+| Cargo | 200 goods |
 | Sight | about 18 squares |
 | Health | 100% |
 
@@ -533,7 +548,7 @@ A player's last town can't be turned. A turned town starts with a happiness of 0
 
 ### Settling new land
 
-1. Load 3 wood, 2 bricks and 2 corn onto a ship (**Load goods for a town**).
+1. Load 30 wood, 20 bricks and 20 corn onto a ship (**Load goods for a town**).
 2. Sail across the deep sea to another coast.
 3. Choose **Found a town here**. The rest of the cargo is unloaded, as far as it fits.
 
@@ -550,13 +565,13 @@ Every continent has its own storage. Between continents, goods travel only by sh
 - Foreign ships visit finished harbors at the sea. In each round, the chance that a new one sets out is one third for each harbor without a merchant. Markets make it higher.
 - Harbors without a visit for a long time are more likely to get the next one.
 - The ship sails for about 3 rounds and stays for 2.
-- It gives **2 pieces** of a good you have little of, for one of two goods you have plenty of. Only the owner of the harbor can trade, up to **3 times** per visit.
+- It gives **20 pieces** of a good you have little of, for one of two goods you have plenty of. Only the owner of the harbor can trade, up to **3 times** per visit.
 - It asks for one and a half times what it gives, and a refined good counts as two raw ones:
 
 | It gives | It wants |
 |---|---|
-| 2 raw goods | 3 raw goods or 2 refined goods |
-| 2 refined goods | 6 raw goods or 3 refined goods |
+| 20 raw goods | 30 raw goods or 20 refined goods |
+| 20 refined goods | 60 raw goods or 30 refined goods |
 
 - Tornados can sink them, and high waves hold them up.
 
@@ -581,7 +596,7 @@ Every continent has its own storage. Between continents, goods travel only by sh
 - They sail about 10 squares per round and go after ships within 16 squares.
 - A raid costs a ship **25% health and a third of its cargo**.
 - They stay at least 8 squares away from finished harbors.
-- Each has 3 goods from the start, plus what it has stolen. Sink it to get them.
+- Each has 30 goods from the start, plus what it has stolen. Sink it to get them.
 
 ## 21. Seasons
 
@@ -614,22 +629,22 @@ This is the share of the usual harvest. The temperature changes a little from ga
 
 In winter everybody needs firewood, see [section 14](#14-happiness). People take nothing before winter, so you can store it. A winter needs firewood in 6 turns.
 
-A town takes firewood in whole and half pieces, so what its workers need is rounded up:
+This is what a town takes:
 
 | Workers in the town | Per turn, below the snow | Whole winter | Per turn, in the snow | Whole winter |
 |---|---|---|---|---|
-| 2 | 0.5 | 3 | 1 | 6 |
-| 4 | 1 | 6 | 2 | 12 |
-| 6 | 1.5 | 9 | 2.5 | 15 |
-| 8 | 2 | 12 | 3.5 | 21 |
-| 10 | 2 | 12 | 4 | 24 |
-| 12 | 2.5 | 15 | 5 | 30 |
+| 2 | 4 | 24 | 8 | 48 |
+| 4 | 8 | 48 | 16 | 96 |
+| 6 | 12 | 72 | 24 | 144 |
+| 8 | 16 | 96 | 32 | 192 |
+| 10 | 20 | 120 | 40 | 240 |
+| 12 | 24 | 144 | 48 | 288 |
 
 ### Ice
 
 - In winter the water freezes from the shore outward: a third of the way to the deep sea in the first round, two thirds in the second, all of it in rounds 3 to 5, and half of it in round 6. Rivers and lakes freeze, too. The deep sea stays open.
 - Workers and riders can cross the ice. Ships can't.
-- A **ship or fishing boat caught in the ice is stuck, and sinks when the ice melts there**. Ships at their own harbor or settlement are safe. The game warns you 2 rounds before the water freezes.
+- A **ship or fishing boat caught in the ice is stuck, and sinks when the ice melts there**. Ships at their own harbor or settlement are safe, and so are fishing boats that the bell has called home. This is the same on lakes. The game warns you 2 rounds before the water freezes.
 - Fishers whose boat is home fish on the ice.
 - When the ice melts, everybody who still stands on it gets to the nearest shore.
 
@@ -654,7 +669,7 @@ The season then multiplies the chance:
 | Weather | Spring | Summer | Fall | Winter |
 |---|---|---|---|---|
 | Blizzard | × 0.25 to 0.75 | × 0.2 to 0.3 | × 0.5 to 1.5 | × 1.6 to 2.4 |
-| Forest fire | × 0.5 to 1.5 | × 1.2 to 3.2 | × 0.25 to 0.75 | never |
+| Forest fire | × 0.5 to 1.5 | × 1.5 to 4.1 | × 0.25 to 0.75 | never |
 | Heavy rain | × 1 | × 0.5 | × 2 | never |
 | Drought | never | × 1.2 to 3.2 | never | never |
 | Sick cows | × 1 | × 1 | × 1 | never |
@@ -672,16 +687,16 @@ Nothing is brought in from the struck squares while the weather lasts.
 |---|---|---|---|---|
 | Blizzard | Mountains, in winter any land | 7 squares | 3 rounds | 1 in 3 chance that one miner there is lost, but never one of your last 2 workers |
 | Forest fire | Forest | spreads | 4 rounds | See below |
-| Heavy rain | Corn land | 5½ squares | 2 rounds | Spoils stored corn and damages farms |
+| Heavy rain | Corn land | 5½ squares | 2 rounds | Damages farms |
 | Drought | Corn land | 5½ squares | 3 rounds | |
-| Sick cows | Pastures | 7 squares | 3 rounds | Spoils stored milk |
+| Sick cows | Pastures | 7 squares | 3 rounds | |
 | Earthquake | Hills | 5 squares | 1 round | Damages workshops and town buildings |
 | High waves | Sea and beach | see below | 2 rounds | See below |
 | Flood | Land within 1 square of a river | 7 squares along the river | 2 rounds | Damages workshops and town buildings. Afterwards, fields and pastures there bring **twice as much for 4 rounds** |
 
-**Spoiled goods:** rain, fire and sick cows take half of the stored corn, wood or milk, but at most **5**. This only happens to players with a worker in the struck place.
+Bad weather never takes goods from your storage.
 
-**Forest fire:** it starts small and moves about 3 squares per round. Water and forest that was mostly cut or burnt stop it. It damages workshops and town buildings, unless a well or fountain is close by. Burnt squares grow back in 2 to 7 rounds, each at its own pace. Once a square is half grown, it can be cut again, but has less wood.
+**Forest fire:** it starts small and moves about 3 squares per round. Water and forest that was mostly cut or burnt stop it. It damages workshops and town buildings, unless a well or fountain is close by. A worker at a well or fountain can put it out, see [Fighting fires](#fighting-fires). Burnt squares grow back in 2 to 7 rounds, each at its own pace. Once a square is half grown, it can be cut again, but has less wood.
 
 **High waves:** they roll in from the deep sea to a beach, one round after they form. A lighthouse nearby warns you.
 
@@ -707,7 +722,7 @@ In between, the number rises evenly and is rounded.
 
 ## 24. Damage and repair
 
-A damaged workshop brings nothing, a damaged building has no effect, and a damaged harbor builds no ships. The town is also 1 point less happy. A repair takes no time and costs half of the price, rounded up.
+A damaged workshop brings nothing, a damaged building has no effect, and a damaged harbor builds no ships. The town is also 1 point less happy. A repair takes no time and costs half of the price.
 
 | Damaged by | Workshops | Town buildings | Harbors and lighthouses |
 |---|---|---|---|
@@ -719,30 +734,30 @@ Homes, refineries and silos are never damaged.
 
 | Repair | Price |
 |---|---|
-| Workshop | 1 wood, 1 brick |
-| Harbor | 2 wood, 1 brick |
-| Ship, to full health, at your own harbor | 2 wood, 1 brick |
-| Lighthouse | 2 wood, 2 timber, 3 bricks, 2 stone, 1 crystal |
-| Small statue | 1 brick, 1 wood, 1 stone |
-| Large statue | 2 pottery, 1 timber, 1 crystal |
-| Small park | 1 wood, 1 brick, 1 bread |
-| Large park | 2 timber, 2 pottery, 1 cheese |
-| Market | 2 wood, 1 brick, 1 bread |
-| Market hall | 2 timber, 2 pottery, 1 smoked fish |
-| Well | 1 brick, 1 wood, 1 stone |
-| Fountain | 2 pottery, 1 timber, 1 crystal |
-| Watchtower | 1 wood, 1 brick, 1 stone |
-| Fortress | 2 timber, 2 pottery, 2 stone |
-| School | 2 bricks, 1 wood, 1 bread |
-| University | 2 pottery, 2 timber, 1 crystal |
-| Theater | 2 pottery, 2 timber, 1 crystal |
+| Workshop | 10 wood, 10 bricks |
+| Harbor | 15 wood, 10 bricks |
+| Ship, to full health, at your own harbor | 15 wood, 5 bricks |
+| Lighthouse | 15 wood, 15 timber, 30 bricks, 15 stone, 10 crystals |
+| Small statue | 10 bricks, 5 wood, 10 stone |
+| Large statue | 15 pottery, 10 timber, 5 crystals |
+| Small park | 10 wood, 5 bricks, 5 bread |
+| Large park | 15 timber, 15 pottery, 5 cheese |
+| Market | 15 wood, 10 bricks, 5 bread |
+| Market hall | 20 timber, 15 pottery, 10 smoked fish |
+| Well | 10 bricks, 5 wood, 5 stone |
+| Fountain | 20 pottery, 5 timber, 5 crystals |
+| Watchtower | 10 wood, 10 bricks, 10 stone |
+| Fortress | 20 timber, 15 pottery, 20 stone |
+| School | 15 bricks, 10 wood, 5 bread |
+| University | 20 pottery, 20 timber, 10 crystals |
+| Theater | 15 pottery, 20 timber, 5 crystals |
 
 ## 25. Removing things
 
-The **Bulldozer** removes what you have built. **Half of the price comes back**, each good rounded down.
+The **Bulldozer** removes what you have built. **Half of the price comes back**, for roads in whole packs of 3 squares.
 
 - Upgrades go first, one per click: a second story, a silo level, the stone of a road.
-- Roads go in stretches, up to the next crossing, town or workshop. A stretch of 3 squares or more brings back at least **1 wood**. Shorter pieces add up until they make 3 squares. Each free road of the start brings back 1 wood once, however short it is.
+- Roads go in stretches, up to the next crossing, town or workshop. A stretch of 3 squares or more brings back at least **10 wood**. Shorter pieces add up until they make 3 squares. Each free road of the start brings back 10 wood once, however short it is.
 - A road that a workshop needs to send its goods to town can't be removed, not even if the workshop is damaged. Send its worker home first. If the goods have another way, the road can go.
 - The worker of a workshop or refinery goes home and is free again.
 - Removing a home sends one free worker away for good, unless the home is empty.

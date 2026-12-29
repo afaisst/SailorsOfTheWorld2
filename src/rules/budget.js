@@ -39,7 +39,7 @@ export function townBudget(game, id, store = storeBudget(game, game.settlement(i
   }
   for (const x of [...landed, ...later]) if (!counted.has(x)) row(x.good, x.at < x.cells.length - 1 ? { kind: 'load', n: 0, pieces: x.n, turns: 1 + due(game, x) } : { kind: 'load', n: x.n }); // its workshop moved, or delivers to another town by now
   for (const r of t.refineries) {
-    if (r.good === 'silo') continue; const m = store.refining.find((x) => x.home === id && x.slot === r.slot), staff = game.staffOf(id, r.slot), n = m?.amount ?? 0, x = { refinery: r.good, slot: r.slot, efficiency: game.refineryEfficiency(id, r.slot), ...(!n && { why: r.stage < BUILD_TURNS ? 'build' : r.paused ? 'paused' : !staff ? 'worker' : !staff.inside ? 'walking' : 'raw' }) };
+    if (r.good === 'silo') continue; const m = store.refining.find((x) => x.home === id && x.slot === r.slot), staff = game.staffOf(id, r.slot), n = m?.amount ?? 0, x = { refinery: r.good, slot: r.slot, efficiency: game.refineryEfficiency(id, r.slot), ...(!n && { why: r.stage < BUILD_TURNS ? 'build' : r.paused ? 'paused' : !staff ? 'worker' : !staff.inside ? 'walking' : m && !m.waits ? 'slow' : 'raw' }), ...(m && !m.waits && m.rate < 1 && { rate: m.rate, next: m.turns }) };
     row(RAW_OF[r.good], { kind: 'uses', n: -n, ...x }); row(r.good, { kind: 'makes', n, ...x });
   }
   const gift = store.plan.find((x) => x.town === id); for (const r of wants(t)) if (gift.wanted[r]) row(r, { kind: 'gift', n: -(gift.goods[r] ?? 0), wanted: gift.wanted[r], missing: gift.missing.includes(r) });
@@ -54,7 +54,7 @@ export function townBudget(game, id, store = storeBudget(game, game.settlement(i
 
 /**
  * Everything on one continent, for the overview: { store: storeBudget, towns: [{ id, goods: the food it gets next turn, need, fed: workers }], shops: [workshops, as in townBudget, with good and town],
- *  refineries: [{ town, slot, good, n: pieces next turn, paused, staffed, why, efficiency }], road: goods that are rolling to its towns now, by name }
+ *  refineries: [{ town, slot, good, n: pieces next turn, next: turns until the next piece, only if it makes less than one per turn, paused, staffed, why, efficiency }], road: goods that are rolling to its towns now, by name }
  */
 export function storeOverview(game, p, island) {
   const store = storeBudget(game, p, island), list = game.settlementsOf(p).filter((t) => game.store(t.island) === store.island), shops = [], refineries = [], road = {};

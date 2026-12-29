@@ -143,9 +143,23 @@ function hum(seconds, many) {
   return a;
 }
 const cricket = () => { const a = make(1.4), f = between(4100, 4600); for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) add(a, whistle(0.022, () => f), k * 0.42 + j * 0.034, 0.5 + j * 0.16); return a; };
+/** A summer meadow: many crickets at once, each with its own pitch, rhythm and place. A stereo loop: first all samples of the left side, then all of the right one. */
+function meadow(seconds, count) {
+  const left = make(seconds), right = make(seconds);
+  const sing = (src, t, g, side) => { add(left, src, t, g * Math.cos((side + 1) * Math.PI / 4), true); add(right, src, t + side * 0.0004 + 0.0004, g * Math.sin((side + 1) * Math.PI / 4), true); };
+  for (let k = 0; k < count; k++) {
+    const side = -0.95 + 1.9 * ((k * 0.618) % 1), near = k < 5 ? between(0.75, 1) : k < 14 ? between(0.35, 0.6) : between(0.14, 0.28), f = between(3700, 5100) * (near > 0.6 ? 0.95 : 1), beat = between(0.027, 0.038);
+    if (k % 6 === 5) { // one that trills without a pause, swelling a little
+      const n = Math.round(seconds / beat), one = whistle(beat * 0.8, () => f), s = sway(2, 3, 5); for (let j = 0; j < n; j++) sing(one, j * seconds / n, near * 0.5 * (0.55 + 0.6 * s(j / n)), side); continue;
+    }
+    const n = Math.round(seconds / between(0.38, 0.72)), pulses = 3 + rnd() * 3 | 0, s = sway(1, 2, 3), one = Array.from({ length: 3 }, () => { const p = f * between(0.992, 1.008); return whistle(beat * 0.75, (x) => p * (1.012 - 0.024 * x)); }), start = rnd();
+    for (let j = 0; j < n; j++) { const g = near * Math.min(1, Math.max(0, s(j / n) * 2.6 - 0.45)); if (g > 0.02) for (let i = 0; i < pulses; i++) sing(one[j % 3], (j + start) * seconds / n + between(-0.012, 0.012) * (i ? 0 : 1) + i * beat, g * (0.6 + 0.4 * i / pulses), side); }
+  }
+  const both = new Float32Array(left.length * 2); both.set(left); both.set(right, left.length); return both;
+}
 
 // ---- the list -------------------------------------------------------------------------------------------------------
-/** name → { loop, variants, make(k) }. */
+/** name → { loop, stereo, variants, make(k) }. */
 export const SOUNDS = {
   waves: { loop: true, make: () => loud(surf(19, 5, { low: 420, hiss: 2300, boom: 0 }), 0.13) },
   highwaves: { loop: true, make: () => loud(surf(17, 6, { low: 520, hiss: 1700, boom: 3 }), 0.19) },
@@ -167,6 +181,7 @@ export const SOUNDS = {
   thunder: { variants: 4, make: (k) => peak(thunder(k < 2), 0.95) },
   gulls: { variants: 2, make: (k) => peak(gull(k), 0.5) },
   crickets: { variants: 2, make: () => peak(cricket(), 0.3) },
+  meadow: { loop: true, stereo: true, make: () => loud(meadow(17, 30), 0.1) }, // the crickets of summer
   bell: { variants: 1, make: () => peak(bell(5.2, [[0, 1], [1.25, 0.8]]), 0.5) },
   callbell: { variants: 1, make: () => peak(bell(8, Array.from({ length: 7 }, (_, k) => [k * 0.62, k % 2 ? 0.85 : 1])), 0.8) }, // the bell that calls the fishing boats home
   whale: { variants: 1, make: () => peak(whale(), 0.7) },

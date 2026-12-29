@@ -41,8 +41,8 @@ export function showOverview(game, p, { at, tab = 'buildings', ...ui }) {
   const why = (x) => (!x.why || x.why === 'slow' || x.why === 'hungry' ? '' : reason({ ...x, efficiency: 0, later: 0, n: 0 }, ui.weather) || '');
   /** What a workshop brings per turn on average. Only whole goods leave, so a single turn can bring more or less (x.makes). */
   const rate = (x) => (x.why && x.why !== 'slow' ? 0 : game.yieldOf(game.worker(x.worker)));
-  const shopCard = (x) => { const w = game.worker(x.worker), stop = why(x), mean = parts(rate(x)); return card({ pic: x.good, name: cap(TRADES[x.good]), where: x.why === 'road' ? '' : town(x.town), text: cap(stop) || T`${mean}${good(x.good)} per turn${mean === String(x.makes) ? '' : `, <span title="${WHOLE}">${T`next ${x.makes}`}</span>`}${x.turns > 1 ? T`, ${plural(x.turns, 'turn')} away` : ''}`, bad: BAD.includes(x.why), off: x.why === 'paused', go: `worker ${w.id}`, pause: game.active && w.working ? `worker ${w.id}` : null, about: x.efficiency ? T`Efficiency ${outOf100(x.efficiency)}%` : '' }); };
-  const refineryCard = (x) => card({ pic: x.good, name: cap(REFINERY_NAMES[x.good]), where: town(x.town), text: x.why === 'raw' ? T`Waiting for ${word(raw(x.good))}` : cap(why(x)) || `${x.n}${good(raw(x.good))} <i class="to">→</i> ${x.n}${good(x.good)}`, bad: BAD.includes(x.why), off: x.paused, go: `settlement ${x.town}`, pause: game.active && x.why !== 'build' && (x.staffed || x.paused) ? `refinery ${x.town} ${x.slot}` : null, about: x.efficiency ? T`Efficiency ${outOf100(x.efficiency)}%` : '' });
+  const shopCard = (x) => { const w = game.worker(x.worker), stop = why(x), mean = parts(rate(x)); return card({ pic: x.good, name: cap(TRADES[x.good]), where: x.why === 'road' ? '' : town(x.town), text: cap(stop) || T`${mean}${good(x.good)} per turn${Math.abs(rate(x) - x.makes) < 1.5 ? '' : `, <span title="${WHOLE}">${T`next ${x.makes}`}</span>`}${x.turns > 1 ? T`, ${plural(x.turns, 'turn')} away` : ''}`, bad: BAD.includes(x.why), off: x.why === 'paused', go: `worker ${w.id}`, pause: game.active && w.working ? `worker ${w.id}` : null, about: x.efficiency ? T`Efficiency ${outOf100(x.efficiency)}%` : '' }); };
+  const refineryCard = (x) => card({ pic: x.good, name: cap(REFINERY_NAMES[x.good]), where: town(x.town), text: x.why === 'raw' ? T`Waiting for ${word(raw(x.good))}` : cap(why(x)) || x.next ? cap(why(x)) || T`1${good(x.good)} in ${plural(x.next, 'turn')}` : `${x.n}${good(raw(x.good))} <i class="to">→</i> ${x.n}${good(x.good)}`, bad: BAD.includes(x.why), off: x.paused, go: `settlement ${x.town}`, pause: game.active && x.why !== 'build' && (x.staffed || x.paused) ? `refinery ${x.town} ${x.slot}` : null, about: x.efficiency ? T`Efficiency ${outOf100(x.efficiency)}%` : '' });
   const raw = (r) => RAW_OF[r], building = (x) => (x.stage < BUILD_TURNS ? T`Being built, ${plural(BUILD_TURNS - x.stage, 'turn')} to go` : x.damaged ? T`Damaged, no effect` : null);
   function others() {
     const mine = here().filter((t) => city == null || t.id === city), out = [];
@@ -62,7 +62,7 @@ export function showOverview(game, p, { at, tab = 'buildings', ...ui }) {
 
   // ---------- production ----------
   /** Raw goods that these refineries use per turn at full work. Those that are paused, unfinished or without a worker need nothing. */
-  const need = (list) => list.reduce((k, x) => k + (x.why && x.why !== 'raw' ? 0 : REFINE_RATE * (1 + x.efficiency / 100)), 0);
+  const need = (list) => list.reduce((k, x) => k + (x.why && x.why !== 'raw' && x.why !== 'slow' ? 0 : REFINE_RATE * (1 + x.efficiency / 100)), 0);
   /** What the refineries for good f need, in red if the workshops of the whole continent bring less on average, because all its towns share their goods. '' = nothing. */
   function wanted(o, f) {
     const mine = need(o.refineries.filter((x) => x.good === f)); if (!mine) return '';

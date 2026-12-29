@@ -1,10 +1,10 @@
 // Roads of dirt and stone, and the goods that travel on them. Plain rules, no drawing.
 //
-// ROADS start as dirt. Paving a square costs 1 stone for PAVE_PACK squares (unused squares are a voucher, `gravel`) and BRIDGE_STONE for a whole bridge. s.stone = { cell: 1 }.
+// ROADS start as dirt. Paving costs PAVE_STONE for PAVE_PACK squares (unused squares are a voucher, `gravel`) and BRIDGE_STONE for a whole bridge. s.stone = { cell: 1 }.
 // LOADS: what a workshop makes in a turn leaves as a load and rolls along the road to the town that is reached first: LOAD_SPEED squares per turn on dirt, twice as many on stone.
 //        It sets off in the turn it is made, so a town up to LOAD_SPEED squares away has the goods at once. They only count as goods once they arrive. Loads don't get in each other's way.
 //        s.loads = [{ id, player, good, n, cells: workshop, then road, then town; at: index of the square it has reached, from: the one a turn before, rest: time left over from the last turn }]
-import { ROAD_REACH, LOAD_SPEED, STONE_FASTER, PAVE_PACK, BRIDGE_STONE } from './constants.js';
+import { ROAD_REACH, LOAD_SPEED, STONE_FASTER, PAVE_PACK, PAVE_STONE, BRIDGE_STONE } from './constants.js';
 
 const EPS = 1e-6;
 /** Turns a load needs to get onto this square of a road. (The last step into town is as fast as the square before it.) */
@@ -65,7 +65,7 @@ export function pavePlan(game, cell, p = game.s.current) {
   for (let k = 0; map.river?.[cell] && k < 99; k++) { const on = [...net.toward].find(([c, to]) => to === cell && map.river[c]); if (!on) break; cell = on[0]; } // a bridge is paved as a whole
   const way = follow(net, cell), cells = way.filter((c) => !s.stone[c] && !net.towns.has(c)); if (!cells.length) return no('done');
   let bridges = 0; way.forEach((c, k) => { if (cells.includes(c) && map.river?.[c] && !(k && map.river[way[k - 1]] && cells.includes(way[k - 1]))) bridges++; });
-  const squares = cells.filter((c) => !map.river?.[c]).length, used = Math.min(s.players[p].gravel, squares), packs = Math.ceil((squares - used) / PAVE_PACK), n = packs + BRIDGE_STONE * bridges, cost = n ? { ore: n } : {};
+  const squares = cells.filter((c) => !map.river?.[c]).length, used = Math.min(s.players[p].gravel, squares), packs = Math.ceil((squares - used) / PAVE_PACK), n = PAVE_STONE * packs + BRIDGE_STONE * bridges, cost = n ? { ore: n } : {};
   const after = way.reduce((k, c, i) => (i === way.length - 1 ? k : k + 1 / (LOAD_SPEED * STONE_FASTER)), 0), rich = game.stock(p, map.island[cell]).ore >= n;
   return { cells, squares, bridges, used, left: s.players[p].gravel - used + packs * PAVE_PACK - (squares - used), cost, turns: [net.cost.get(cell), after].map((t) => Math.max(1, Math.ceil(t - EPS))), ok: game.active && rich, blocker: rich ? null : 'goods' };
 }

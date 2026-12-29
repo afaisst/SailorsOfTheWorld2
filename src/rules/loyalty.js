@@ -24,7 +24,7 @@ import { NOBODY } from './borders.js';
 import { look } from './sea.js';
 import { reroute } from './loads.js';
 import { dayOf, snowLine, SEASON_ROUNDS, YEAR, WINTER } from './seasons.js';
-import { FIREWOOD, COLD_LACK, LEAVE_AT, LEAVE_AFTER, giftMost, WATERS, BUILDINGS, BUILD_TURNS, BREAD_SHARE, FEEDS, GIFT_STEP, HUNGRY, PLENTY, FEAST, LUXURY, LUXURY_LACK, FAR, FAR_STEP, HAPPY_LEAST, HAPPY_MOST, HAPPY_START, LOYAL_SWING, DEFENSE_BASE, PUSH, RESOURCES } from './constants.js';
+import { CRYSTAL, FIREWOOD, COLD_LACK, LEAVE_AT, LEAVE_AFTER, giftMost, WATERS, BUILDINGS, BUILD_TURNS, BREAD_SHARE, FEEDS, GIFT_STEP, HUNGRY, PLENTY, FEAST, LUXURY, LUXURY_LACK, FAR, FAR_STEP, HAPPY_LEAST, HAPPY_MOST, HAPPY_START, LOYAL_SWING, DEFENSE_BASE, PUSH, RESOURCES } from './constants.js';
 
 const nearest = (game, cell, list) => { let best = null, d = Infinity; for (const x of list) { const k = game.map.grid.distance(x.cell, cell); if (k < d) { d = k; best = x; } } return best; };
 /** The town a building of player p belongs to: the closest one on its island. */
@@ -38,9 +38,9 @@ export function remote(game, t) { const c = capital(game, t.player), squares = c
 /** Damaged buildings that make the people of a town unhappy. */
 export const damages = (game, t) => [...game.s.workers.filter((w) => w.home === t.id && w.damaged), ...[...game.s.harbors, ...game.s.lighthouses].filter((h) => h.player === t.player && h.damaged && townAt(game, h.cell, t.player) === t)].length;
 /** What food does for this many workers: { bread: is there enough of it, fed: how many it is enough for, food: happiness from it }. */
-function meal(need, goods) {
+function meal(need, goods, round = tenth) {
   const loaves = (goods.bread ?? 0) * FEEDS.bread, other = Object.keys(FEEDS).reduce((k, r) => k + (r === 'bread' ? 0 : FEEDS[r] * (goods[r] ?? 0)), 0), bread = loaves >= need * BREAD_SHARE, fed = loaves + (bread ? other : Math.min(other, need * (1 - BREAD_SHARE))), share = need ? fed / need : 1;
-  return { bread, fed, food: tenth(share < 1 ? HUNGRY * (share - 1) : Math.min(FEAST, PLENTY * (share - 1))) };
+  return { bread, fed, food: round(share < 1 ? HUNGRY * (share - 1) : Math.min(FEAST, PLENTY * (share - 1))) };
 }
 /** The goods that the people of a town want every turn: food, and in a city also luxury. */
 export const wants = (t) => [...Object.keys(FEEDS), ...(t.kind === 'city' ? Object.keys(LUXURY) : []), 'firewood'];
@@ -48,7 +48,7 @@ export const wants = (t) => [...Object.keys(FEEDS), ...(t.kind === 'city' ? Obje
 export const inSnow = (game, t) => snowLine(game.map) <= game.map.high[t.cell];
 /** Firewood that a town needs per turn in winter. */
 export const burns = (game, t) => tenth(game.residents(t) * FIREWOOD[inSnow(game, t) ? 'snow' : 'mild']);
-/** What it really takes from the store for that: whole and half pieces. */
+/** What it really takes from the store for that: whole pieces. */
 export const burnsPieces = (game, t) => Math.ceil(burns(game, t) / GIFT_STEP - 1e-9) * GIFT_STEP;
 /** Rounds until player p gets goods for the people the next time. now: it is happening right now */
 const ahead = (game, p, now) => (!now && p <= game.s.current ? 1 : 0);
@@ -62,19 +62,20 @@ export function winterWood(game, p) {
   return [...out.values()];
 }
 /** How warm a town is with these goods: { good, want, given, n: happiness from it, snow: is it one of those in the snow }. want 0 = nobody needs any now. */
-function warmth(game, t, need, now) {
+function warmth(game, t, need, now, round = tenth) {
   const cold = need > 0 && freezing(game, t.player, now), want = cold ? burns(game, t) : 0, snow = cold && inSnow(game, t);
-  return (goods) => { const given = goods.firewood ?? 0; return { good: 'firewood', want, given, n: want ? -tenth(COLD_LACK * Math.max(0, 1 - given / want)) || 0 : 0, snow }; };
+  return (goods) => { const given = goods.firewood ?? 0; return { good: 'firewood', want, given, n: want ? -round(COLD_LACK * Math.max(0, 1 - given / want)) || 0 : 0, snow }; };
 }
 /** How a city feels about its luxury goods: { rows: [{ good, want, given, n: happiness from it }], sum }. */
-function luxury(t, need, goods) {
-  const rows = t.kind === 'city' && need ? Object.keys(LUXURY).map((good) => { const want = tenth(need * LUXURY[good]), given = goods[good] ?? 0, n = tenth(LUXURY_LACK * Math.max(0, 1 - given / want)); return { good, want, given, n: -n || 0 }; }) : [];
-  return { rows, sum: tenth(rows.reduce((k, x) => k + x.n, 0)) };
+function luxury(t, need, goods, round = tenth) {
+  const rows = t.kind === 'city' && need ? Object.keys(LUXURY).map((good) => { const want = tenth(need * LUXURY[good]), given = goods[good] ?? 0, n = round(LUXURY_LACK * Math.max(0, 1 - given / want)); return { good, want, given, n: -n || 0 }; }) : [];
+  return { rows, sum: round(rows.reduce((k, x) => k + x.n, 0)) };
 }
-/** What a town takes of the goods that are offered: { goods, missing: foods it was promised more of, and that would help }. It takes no more than what feeds as many workers and changes its happiness as much as all of it would;
- *  the rest stays in the store. Half a piece at a time is left, always of the food there is most of (cheese and fish before bread), so what is taken looks like the sliders. */
+const exact = (n) => Math.round(1e9 * n) / 1e9;
+/** What a town takes of the goods that are offered: { goods, missing: foods it was promised more of, and that would help }. It takes no more than what feeds as many workers and changes its happiness as much as all of it would (exactly, not only to the tenth, so that nobody goes without the last piece);
+ *  the rest stays in the store. One piece at a time is left, always of the food there is most of (cheese and fish before bread), so what is taken looks like the sliders. */
 function eat(game, t, offer, wanted, now) {
-  const m = mood(game, t, offer, now), heat = warmth(game, t, m.need, now), same = m.built - m.damage + m.remote.n, value = (goods) => { const x = meal(m.need, goods); return [Math.min(x.fed, m.need), within(same + x.food + luxury(t, m.need, goods).sum + heat(goods).n)]; };
+  const m = mood(game, t, offer, now), heat = warmth(game, t, m.need, now, exact), same = m.built - m.damage + m.remote.n, value = (goods) => { const x = meal(m.need, goods, exact); return [Math.min(x.fed, m.need), exact(limit(same + x.food + luxury(t, m.need, goods, exact).sum + heat(goods).n))]; };
   const all = value(offer), goods = { ...offer }, order = wants(t).reverse();
   for (let left = true; left;) {
     left = false; for (const r of order.filter((x) => goods[x] > 0).sort((a, b) => goods[b] - goods[a])) { const [fed, happy] = value({ ...goods, [r]: goods[r] - GIFT_STEP }); if (fed === all[0] && happy === all[1]) { goods[r] -= GIFT_STEP; left = true; break; } }
@@ -107,13 +108,13 @@ export function mood(game, t, goods, now = false) {
   const joys = ['happiness', 'treat'].flatMap((what) => builtRows(game, t, what)), built = tenth(joys.reduce((k, x) => k + x.n, 0)), damage = damages(game, t) ? 1 : 0, lux = luxury(t, need, goods), heat = warmth(game, t, need, now)(goods), far = remote(game, t), sum = tenth(food + built - damage + lux.sum + heat.n + far.n);
   return { need, fed, bread, food, joys, built, damage, luxury: lux, warmth: heat, remote: far, sum, happy: within(sum) };
 }
-const within = (n) => tenth(Math.max(HAPPY_LEAST, Math.min(HAPPY_MOST, n)));
+const limit = (n) => Math.max(HAPPY_LEAST, Math.min(HAPPY_MOST, n)), within = (n) => tenth(limit(n));
 /** Everything that makes up the happiness of a town, one row each. Their sum is m.sum. m: its mood */
 export const moodRows = (game, t, m) => [{ kind: 'food', n: m.food, need: m.need, fed: m.fed, bread: m.bread }, ...m.luxury.rows.map((x) => ({ kind: 'luxury', ...x })), ...(m.warmth.want ? [{ kind: 'warmth', ...m.warmth }] : []), ...m.joys, ...(m.remote.n ? [{ kind: 'remote', ...m.remote }] : []), ...(m.damage ? [{ kind: 'damage', n: -m.damage, buildings: damages(game, t) }] : [])];
-/** Works out how all towns feel now. Happy workers bring more, and that can feed more people, so it looks again until nothing changes (a few times at most). */
+/** Works out how all towns feel now. Happy workers bring more, and that can feed more people, so it looks again until nothing changes (mostly once or twice). */
 export function feel(game) {
   if (game.s.phase !== 'main') return;
-  game.s.players.forEach((_, p) => { const mine = game.settlementsOf(p); for (const at of new Set(mine.map((t) => game.store(t.island)))) for (let k = 0, moved = true; k < 4 && moved; k++) { moved = false; for (const x of game.storeBudget(p, at).plan) if (x.island === at) { const t = game.settlement(x.town), { happy } = mood(game, t, x.goods); if (happy !== t.happy) { t.happy = happy; moved = true; } } } });
+  game.s.players.forEach((_, p) => { const mine = game.settlementsOf(p); for (const at of new Set(mine.map((t) => game.store(t.island)))) for (let k = 0, moved = true; k < 40 && moved; k++) { moved = false; for (const x of game.storeBudget(p, at).plan) if (x.island === at) { const t = game.settlement(x.town), { happy } = mood(game, t, x.goods); if (happy !== t.happy) { t.happy = happy; moved = true; } } } });
 }
 /** Hand out the food of player p. Adds `mood` to every town of the plan. */
 export function serve(game, p) {
@@ -161,12 +162,12 @@ export const threats = (game, t) => game.s.riders.filter((r) => gate(game, r) ==
 /** What player p needs to turn a town: { riders, power: offense they bring, against, crystals: to add, blocker }. blocker: null, 'last', 'riders', 'early' (the owner has to have a turn first), 'crystals', 'turn'. */
 export function turnPlan(game, id, p = game.s.current) {
   const t = game.settlement(id), n = game.s.players.length, there = threats(game, t).filter((r) => r.player === p), riders = there.filter((r) => game.tick - r.warned >= n), against = game.resistance(t);
-  const power = [...new Set((riders.length ? riders : there).map((r) => r.home))].map((h) => game.settlement(h)).filter((h) => h?.player === p).reduce((k, h) => tenth(k + game.strike(h)), 0), crystals = Math.max(0, Math.floor(tenth(against - power)) + 1); // (whole crystals)
+  const power = [...new Set((riders.length ? riders : there).map((r) => r.home))].map((h) => game.settlement(h)).filter((h) => h?.player === p).reduce((k, h) => tenth(k + game.strike(h)), 0), crystals = CRYSTAL * Math.max(0, Math.floor(tenth(against - power)) + 1); // (whole points)
   const blocker = !game.active || game.s.current !== p || t.player === p ? 'turn' : game.settlementsOf(t.player).length < 2 ? 'last' : !there.length ? 'riders' : !riders.length ? 'early' : game.crystals(p) < crystals ? 'crystals' : null;
   return { riders: (riders.length ? riders : there).map((r) => r.id), power, against, crystals, blocker };
 }
 /** Workers who lose their workplace walk home. */
-export function sendHome(game, w) { const home = game.settlement(w.home); Object.assign(w, { target: w.cell === home.cell ? null : home.cell, working: false, build: false, stage: 0, slot: null, town: null, damaged: false, trade: null, ground: null, paused: false, field: null, area: null, rest: 0, boat: Math.min(0, w.boat ?? 0), bell: false }); }
+export function sendHome(game, w) { const home = game.settlement(w.home); w.cell = game.base(w); Object.assign(w, { crew: null, target: w.cell === home.cell ? null : home.cell, working: false, build: false, stage: 0, slot: null, town: null, damaged: false, trade: null, ground: null, paused: false, field: null, area: null, rest: 0, boat: Math.min(0, w.boat ?? 0), bell: false }); }
 /** The town changes sides, with its people, its buildings and the land around it. */
 export function turnTown(game, id) {
   const { map, owner, s } = game, { grid, terrain } = map, plan = turnPlan(game, id); if (plan.blocker) return null;
@@ -178,12 +179,12 @@ export function turnTown(game, id) {
   for (const h of lost) if (!game.lakeHarbor(h)) for (const i of grid.within(game.quayOf(h.id), WATERS)) if (terrain[i] === WATER && owner[i] === q && nearest(game, i, ports.filter((x) => !game.lakeHarbor(x)).map((x) => ({ h: x, cell: game.quayOf(x.id) }))).h === h) sea.push(i);
   const shared = others.some((x) => game.store(x.island) === game.store(t.island)), goods = game.stock(q, t.island);
   for (const c of [...land, ...sea]) { owner[c] = p; if (s.pushed) delete s.pushed[c]; game.maps[p][c] = 1; }
-  (s.turned ??= []).push({ town: id, from: q }); t.player = p; if (s.capitals[q] === id) s.capitals[q] = capital(game, q).id; t.crystals = plan.crystals; t.happy = HAPPY_START; delete t.dawn; delete t.sad;
+  (s.turned ??= []).push({ town: id, from: q }); t.player = p; if (s.capitals[q] === id) s.capitals[q] = capital(game, q).id; t.crystals = plan.crystals / CRYSTAL; t.happy = HAPPY_START; delete t.dawn; delete t.sad;
   for (const h of lost) h.player = p;
   for (const h of s.lighthouses) if (h.player === q && land.has(h.cell)) h.player = p;
   // people: who lives here changes sides; who loses their workplace walks home
   for (const w of s.workers) {
-    if (w.home !== id && w.player !== q) continue; const mine = w.home === id, job = w.slot != null ? (w.town ?? w.home) === id : w.working || w.build ? land.has(w.target ?? w.cell) : null; if (mine) w.player = p;
+    if (w.home !== id && w.player !== q) continue; const mine = w.home === id, job = w.crew ? game.townOf(w.crew.post)?.id === id : w.slot != null ? (w.town ?? w.home) === id : w.working || w.build ? land.has(w.target ?? w.cell) : null; if (mine) w.player = p;
     if (job != null && job !== mine) sendHome(game, w); else if (mine && job == null && w.town != null) w.town = null;
     if (w.field) w.field = w.field.filter((c) => owner[c] === w.player);
   }

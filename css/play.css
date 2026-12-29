@@ -267,7 +267,7 @@ dialog.ask form { display: grid; gap: 10px; } dialog.ask form p { margin: 0; } d
 /* the very corner: end turn. The messages pile up above it, and the town menu stops beside it. Undo is beside the button of the lens, also when the lens is open */
 #undo { left: 152px; bottom: 14px; z-index: 1; width: 50px; height: 50px; padding: 9px; border-radius: 50%; background: #f28a1e; box-shadow: 0 4px 0 #b85f0c, 0 5px 16px #0004; } #undo .icon { display: block; width: 100%; height: 100%; } #undo:active:enabled { box-shadow: 0 1px 0 #b85f0c; } #undo:disabled { opacity: .6; }
 #lens:not(.open) { width: 128px; } #lens.open > button { width: 100px; margin-top: 12px; flex: none; } @media (max-width: 1100px) { #undo { bottom: 154px; } }
-#lens.open { --foot: 14px; display: flex; flex-direction: column; max-height: calc(100vh - var(--left, 380px) - var(--foot) - 26px); } #lens.open .legend { overflow-y: auto; min-height: 0; overscroll-behavior: contain; } @media (max-width: 1100px) { #lens.open { --foot: 154px; } } /* never over the goods and the worker button; the list scrolls instead */
+#lens.open { --foot: 14px; display: flex; flex-direction: column; max-height: calc(100vh - var(--left, 380px) - var(--foot) - 26px); } #lens.open .legend { overflow: hidden auto; min-height: 0; overscroll-behavior: contain; } @media (max-width: 1100px) { #lens.open { --foot: 154px; } } /* never over the goods and the worker button; the list scrolls instead */
 #picked { right: 86px; } #picked.dock { right: 150px; }
 #picked:not(.dock) { right: 14px; top: calc(var(--scores, 160px) + 24px); bottom: auto; max-height: calc(100vh - var(--scores, 160px) - 196px); } /* below the kingdoms; the messages keep to what is left below it */
 #hud:has(#picked:not(.dock):not([hidden])) #notes:not(:has(.fresh)) { max-height: max(42px, 100vh - var(--scores, 160px) - var(--picked, 0px) - 148px); }
@@ -393,3 +393,8 @@ dialog.saves .drop { width: 40px; padding: 0; font-size: 20px; color: var(--soft
 @media (max-width: 1450px) { #picked.dock .loyal:lang(de) .slide { grid-template-columns: 24px 96px minmax(30px, 1fr) 22px 84px; } }
 @media (max-width: 1240px) { #picked.dock .loyal:lang(de) .slide { grid-template-columns: 22px 84px minmax(24px, 1fr) 20px 70px; } }
 #lens.open:lang(de) .btns { gap: 5px 4px; } #lens.open:lang(de) .btns button { padding: 5px 8px; font-size: 13.5px; }
+@media (max-width: 1300px) { #bar .cost:has(> .bill:nth-child(4)) { white-space: normal; max-width: 104px; margin: 0 auto; } #bar .cost > .bill { white-space: nowrap; } } /* long prices take two lines, so that the bar stays clear of End turn */
+/* goods count in tens: room for three digits, and longer sliders with their 30 steps */
+#goods { width: 376px; } #goods .row { grid-template-columns: 24px 44px 31px 27px 14px 24px 82px 32px 28px; } #goods:lang(de) .row { grid-template-columns: 24px 56px 31px 27px 12px 24px 84px 31px 27px; }
+@media (min-width: 1241px) { .dock .col:has(.slide) { flex-grow: 2.8; } }
+@media (max-width: 1240px) { #picked.dock .loyal .slide, #picked.dock .loyal:lang(de) .slide { grid-template-columns: 22px 1fr 24px auto; row-gap: 0; } #picked.dock .loyal .slide .range { grid-area: 2 / 2 / 3 / 5; } #picked.dock .loyal .slide small { min-width: 52px; } }

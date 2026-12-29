@@ -440,7 +440,7 @@ export const porterModel = (raw = false) => made(raw ? 'porter~' : 'porter', () 
   });
   return { solid: merge(K.solid, ['part']), cloth: merge(cloth, ['part']), loads };
 });
-/** 'cart': horse, two-wheeled cart with a cover and a driver. 'rider': horse with a rider and a banner. Forward is +Z. */
+/** 'cart': horse, two-wheeled cart with a cover and a driver. 'rider': horse with a rider and a banner. 'bucket': a firefighter on foot with two buckets of water. Forward is +Z. */
 export const travellerModel = (kind) => made(kind, () => {
   const K = kit(kind.length), cloth = [];
   if (kind === 'cart') {
@@ -451,6 +451,11 @@ export const travellerModel = (kind) => made(kind, () => {
     const n = K.solid.length;
     for (const s of [-1, 1]) { K.add(new THREE.TorusGeometry(0.105, 0.014, 5, 16), '#4a3220', s * 0.15, 0.115, -0.2, { ry: Math.PI / 2 }); for (let i = 0; i < 3; i++) K.box(0.014, 0.2, 0.016, '#7a5632', s * 0.15, 0.115, -0.2, { rx: i * Math.PI / 3 }); }
     mark(K.solid, n, 2, 0.115, -0.2);
+  } else if (kind === 'bucket') {
+    person(K, cloth, 0, 0, 0); K.solid.slice(0, 2).forEach((leg, i) => mark([leg], 0, 1, 0.1, 0, i * Math.PI)); // the legs come first
+    K.box(0.27, 0.012, 0.014, '#8a6540', 0, 0.215, -0.012); // a yoke over the shoulders
+    for (const s of [-1, 1]) { K.box(0.004, 0.085, 0.004, '#5a4129', s * 0.128, 0.172, -0.012); K.cyl(0.036, 0.027, 0.058, '#a9774a', s * 0.128, 0.1, -0.012, { seg: 9 }); K.cyl(0.037, 0.037, 0.008, '#4a3220', s * 0.128, 0.122, -0.012, { seg: 9 }); K.cyl(0.03, 0.03, 0.006, '#5bb8ea', s * 0.128, 0.128, -0.012, { seg: 9 }); }
+    mark(K.solid, 0); mark(cloth, 0); for (const g of [...K.solid, ...cloth]) { g.scale(1.7, 1.7, 1.7); const { part } = g.attributes; for (let i = 0; i < part.count; i++) part.setY(i, part.getY(i) * 1.7); } // (as tall as somebody on a horse, or nobody would see them)
   } else {
     horse(K, 0, '#d9cfc0'); person(K, cloth, 0, 0.3, -0.02, { sit: true });
     K.box(0.15, 0.02, 0.15, null, 0, 0.315, -0.03, { to: cloth }); for (const s of [-1, 1]) K.box(0.012, 0.12, 0.15, null, s * 0.08, 0.26, -0.03, { to: cloth });

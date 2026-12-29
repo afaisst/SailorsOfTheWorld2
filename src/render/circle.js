@@ -20,9 +20,9 @@ export function createCircle(map, R) {
   }
   return {
     group,
-    /** p: { cell, r: radius in map units, ok } or null */
+    /** p: { cell (or x and z), r: radius in map units, ok } or null */
     set(p) {
-      const had = now; now = p && p.cell >= 0 ? { x: grid.centerX(p.cell), z: grid.centerZ(p.cell), r: p.r } : null; mesh.visible = !!now; if (!now) return;
+      const had = now; now = p && p.x != null ? { x: p.x, z: p.z, r: p.r } : p && p.cell >= 0 ? { x: grid.centerX(p.cell), z: grid.centerZ(p.cell), r: p.r } : null; mesh.visible = !!now; if (!now) return;
       c.set(p.ok === false ? MARKS.bad : MARKS.unit); if (!had) { x = now.x; z = now.z; r = now.r; } lay();
     },
     update(dt) { if (!now || (x === now.x && z === now.z && r === now.r)) return; const f = 1 - Math.exp(-dt * 16), go = (a, b) => (Math.abs(b - a) < 0.0005 ? b : a + (b - a) * f); x = go(x, now.x); z = go(z, now.z); r = go(r, now.r); lay(); },

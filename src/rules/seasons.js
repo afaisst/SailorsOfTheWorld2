@@ -20,7 +20,7 @@ export const COLD = -8, COLD_GOODS = { grain: -0.03, wool: -0.02 }, LEAST_COLD =
 /** How much more often than usual bad weather comes. */
 export const WEATHER_MORE = {
   spring: { storm: 0.5, gale: 0.5, flood: 2 },
-  summer: { storm: 0.25, fire: 1.5, rain: 0.5, flood: 0.5, gale: 0.5, drought: 1.5 },
+  summer: { storm: 0.25, fire: 1.9, rain: 0.5, flood: 0.5, gale: 0.5, drought: 1.5 },
   fall: { fire: 0.5, rain: 2, gale: 2, flood: 2 },
   winter: { storm: 2, fire: 0, disease: 0, flood: 0, gale: 0, rain: 0 }, // (no waves near the shore, because it is frozen)
 };
@@ -94,7 +94,7 @@ export function turnSeason(game, was) {
   const { s, map } = game, day = dayOf(s), from = Math.floor(was / SEASON_ROUNDS), to = Math.floor(day / SEASON_ROUNDS), r0 = iceReach(was), r1 = iceReach(day); if (to === from && r0 === r1) return null;
   const out = { from, to, stuck: [], sunk: [], ashore: [], gone: [] }, old = r0 ? iceMap(game, r0).ice : null, ice = r1 ? iceMap(game, r1).ice : null, melted = (c) => !!old?.[c] && !ice?.[c];
   if (to !== from && to === WINTER) {
-    for (const w of s.workers) if (w.trade === 'fish') { if (w.working && !w.boat && !w.damaged && !w.bell && !w.paused && !game.lake(w.ground)) w.out = w.cell; w.bell = false; } // (a boat that is home is safe, and its fisher walks onto the ice)
+    for (const w of s.workers) if (w.trade === 'fish') { if (w.working && !w.boat && !w.damaged && !w.bell && !w.paused) w.out = w.cell; w.bell = false; } // (a boat that is home is safe, and its fisher walks onto the ice)
     for (const w of s.weather) if (w.kind === 'flood') s.lush.push(game.richSoil(w.cell)); s.weather = s.weather.filter((w) => w.kind === 'storm' || w.kind === 'quake'); s.brew = [];
     out.gone = s.merchants.filter((m) => !m.stay); s.merchants = s.merchants.filter((m) => m.stay);
   } else if (to !== from && from !== WINTER && to !== 1) s.weather = s.weather.filter((w) => w.kind !== 'drought');

@@ -1,5 +1,6 @@
 // The lenses: colored overlays that explain the land. Each one gives the color of every cell and a legend.
 // A new lens only needs another entry in LENSES: { name, cells(game) -> { cells, colors }, legend(game) -> html }.
+// The legend only says what the colors, lines and numbers mean. Everything else belongs into the tooltip of the thing it is about.
 import { T, M, language } from '../text/index.js';
 import { RAW, YIELD, FERTILE_YIELD, FIELD_SHARE, YOUNG, CLEARING } from '../rules/constants.js';
 import { NOBODY } from '../rules/borders.js';
@@ -7,6 +8,8 @@ import { roadAllowed } from '../map/path.js';
 import { MOUNTAINS, islandName } from '../map/mapData.js';
 
 const GOODS = { wood: ['#7fae7f', '#1f7a3a'], brick: ['#dda184', '#c4491d'], wool: ['#d3ebb4', '#8fd13f'], grain: ['#f3e3a0', '#f0b400'], ore: ['#b9d9ec', '#2f9fe0'], fish: ['#7cc3cf', '#0f6f8f'] }; // normal, fertile
+/** What the numbers of a good count for, as its tooltip. */
+const perField = (name) => T`${name}: per ${FIELD_SHARE} squares`, ABOUT = { grain: perField, wool: perField, wood: (name) => T`${name}: from a whole circle, less when it is cut down`, fish: (name) => T`${name}: in your harbor's waters` };
 const swatch = (c) => `<span class="sw" style="background:${c}"></span>`;
 
 // One color for every land that shares its goods: [the land, the shallow water that belongs to it]. The home of the first towns comes first; maps have up to ten.
@@ -39,7 +42,7 @@ export const createLenses = ({ colors, names, good, label, shown = () => true, s
     legend(game) {
       const n = game.s.players.map(() => 0), sight = game.sight(); let land = 0;
       game.owner.forEach((o, i) => { if (game.map.terrain[i] && game.seen[i]) land++; if (o !== NOBODY && game.map.terrain[i] && sight[i]) n[o]++; });
-      return n.map((k, p) => `<div>${swatch(colors[p])}<span>${names[p]}</span><b>${Math.round(100 * k / land)}%</b></div>`).join('') + `<small>${T`Share of the known land, as far as you see it now`}</small>`;
+      return n.map((k, p) => `<div title="${T`Share of the known land, as far as you see it now`}">${swatch(colors[p])}<span>${names[p]}</span><b>${Math.round(100 * k / land)}%</b></div>`).join('');
     },
   },
   yields: {
@@ -53,7 +56,7 @@ export const createLenses = ({ colors, names, good, label, shown = () => true, s
       for (let i = 0; i < cells.length; i++) if (cells[i] && !shown(RAW[(cells[i] - 1) >> 1])) cells[i] = 0; // (yields the player has unticked)
       return { cells, colors: RAW.flatMap((r) => GOODS[r]) };
     },
-    legend: () => `<div class="h"><span>${T`Per worker`}</span><b>${YIELD}</b><b>${FERTILE_YIELD}</b></div>` + RAW.map((r) => `<label class="y"><input type="checkbox" data-good="${r}" ${shown(r) ? 'checked' : ''} />${good(r)}<span>${label(r)}</span>${swatch(GOODS[r][0])}${swatch(GOODS[r][1])}</label>`).join('') + `<button type="button" class="all">${RAW.every(shown) ? T`Hide all` : T`Show all`}</button><small>${T`Corn, milk: per ${FIELD_SHARE} squares<br>Wood: from a whole circle, less when it is cut down<br>Fish: in your harbor's waters<br>No color: no workshop fits, or not ticked`}</small>`,
+    legend: () => `<div class="h" title="${T`No color: no workshop fits, or not ticked`}"><span>${T`Per worker`}</span><b>${YIELD}</b><b>${FERTILE_YIELD}</b></div>` + RAW.map((r) => `<label class="y"${ABOUT[r] ? ` title="${ABOUT[r](label(r))}"` : ''}><input type="checkbox" data-good="${r}" ${shown(r) ? 'checked' : ''} />${good(r)}<span>${label(r)}</span>${swatch(GOODS[r][0])}${swatch(GOODS[r][1])}</label>`).join('') + `<button type="button" class="all">${RAW.every(shown) ? T`Hide all` : T`Show all`}</button>`,
   },
   lands: {
     name: M`Continents`,
@@ -66,7 +69,7 @@ export const createLenses = ({ colors, names, good, label, shown = () => true, s
       at.forEach((k, i) => { if (terrain[i] && game.seen[i]) { known[k].add(island[i]); size[k]++; } });
       const rows = order.map((store, k) => ({ k, size: size[k], towns: game.settlementsOf(p).filter((t) => game.store(t.island) === store).length, seen: [...known[k]].sort((a, b) => islands[b].size - islands[a].size) })).filter((x) => x.size).sort((a, b) => b.towns - a.towns || b.size - a.size);
       const about = (x) => `${x.seen.length > 1 ? T`Known islands` : T`Known island`}: ${x.seen.map((i) => islandName(islands[i], language())).join(', ')}`;
-      return `<div class="h"><span>${T`Your towns`}</span><b></b></div>` + rows.map((x) => `<div title="${about(x)}">${swatch(LANDS[x.k % LANDS.length][0])}<span>${storeName(order[x.k])}</span><b>${x.towns || '–'}</b></div>`).join('') + `<small>${T`Towns on one color share all goods.${rows.length > 1 ? T` Only ships carry goods from color to color.` : ''}`}</small>`;
+      return `<div class="h" title="${T`Towns on one color share all goods.${rows.length > 1 ? T` Only ships carry goods from color to color.` : ''}`}"><span>${T`Your towns`}</span><b></b></div>` + rows.map((x) => `<div title="${about(x)}">${swatch(LANDS[x.k % LANDS.length][0])}<span>${storeName(order[x.k])}</span><b>${x.towns || '–'}</b></div>`).join('');
     },
   },
   slope: {
@@ -76,7 +79,7 @@ export const createLenses = ({ colors, names, good, label, shown = () => true, s
       for (let i = 0; i < n; i++) if (map.terrain[i]) { noBuilding[i] = game.groundBlocker(i) ? 1 : 0; noRoad[i] = !roadAllowed(map, i) || (map.terrain[i] === MOUNTAINS && !noBuilding[i]) ? 1 : 0; } // (the foot of the mountains, where mines fit, gets the dots)
       return { slopes: at.map((s, i) => (game.seen[i] ? s : -1)), noBuilding, noRoad };
     },
-    legend: () => `<div class="ramp"><i></i><span>${T`flat`}</span><span>${T`steep`}</span></div>${[['lines', T`No buildings`], ['cross', T`No buildings or roads`], ['dots', T`Only mines and roads`]].map(([k, t]) => `<div><span class="sw ${k}"></span><span>${t}</span></div>`).join('')}<small>${T`Too steep, a river or mountains. Roads can cross gentle mountain ground. Borders and distances are not shown.`}</small>`,
+    legend: () => `<div class="ramp"><i></i><span>${T`flat`}</span><span>${T`steep`}</span></div>${[['lines', T`No buildings`, T`Too steep, a river or mountains`], ['cross', T`No buildings or roads`, T`Too steep, a river or mountains`], ['dots', T`Only mines and roads`, T`The foot of the mountains`]].map(([k, t, why]) => `<div title="${why}"><span class="sw ${k}"></span><span>${t}</span></div>`).join('')}`,
   },
   height: {
     name: M`Height`,
@@ -84,6 +87,6 @@ export const createLenses = ({ colors, names, good, label, shown = () => true, s
       const { terrain } = game.map, at = heights();
       return { heights: at.map((h, i) => (terrain[i] && game.seen[i] ? h : -1)), top: at.reduce((a, b) => Math.max(a, b), 0.1), ...snowFree() };
     },
-    legend: () => `<div class="ramp"><i style="background:linear-gradient(90deg, ${HEIGHTS.join(', ')})"></i><span>${T`low`}</span><span>${T`high`}</span></div>${[['#fff', T`Snow above, this turn`], ['#7a3fc4', T`Snow above in deep winter`]].map(([c, t]) => `<div><span class="sw" style="background:linear-gradient(#e8a03c 38%, ${c} 38% 62%, #e8a03c 62%)"></span><span>${t}</span></div>`).join('')}<small>${T`Dark lines: same height. Close lines: steep.`}</small>`,
+    legend: () => `<div class="ramp"><i style="background:linear-gradient(90deg, ${HEIGHTS.join(', ')})"></i><span>${T`low`}</span><span>${T`high`}</span></div>${[['#fff', T`Snow above, this turn`], ['#7a3fc4', T`Snow above in deep winter`]].map(([c, t]) => `<div><span class="sw" style="background:linear-gradient(#e8a03c 38%, ${c} 38% 62%, #e8a03c 62%)"></span><span>${t}</span></div>`).join('')}<div title="${T`Where the lines are close, the land is steep`}"><span class="sw" style="background:linear-gradient(#e8a03c 42%, #5a3a1c 42% 58%, #e8a03c 58%)"></span><span>${T`Same height`}</span></div>`,
   },
 });

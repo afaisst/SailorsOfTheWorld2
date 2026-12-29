@@ -58,7 +58,7 @@ On the Continent map, the points alone are enough. You can also win by taking ov
 ## The most important rules
 
 - **Goods:** the land and the sea give wood, bricks, milk, corn, stone and fish. Refineries in your towns turn them into timber, firewood, pottery, cheese, bread, crystal and smoked fish.
-- **Food:** 1 bread feeds 5 workers, and 1 cheese or smoked fish feeds 10. At least half of the food must be bread. People in cities also want pottery.
+- **Food:** Every worker eats 2 bread per turn, or 1 cheese or smoked fish. At least half of the food must be bread. People in cities also want pottery.
 - **Happiness:** happy people work better and stay loyal. Unhappy people work less, and in the end they leave. Parks and theaters help.
 - **Storage:** what doesn't fit into your silos spoils, so raise them in time.
 - **Seasons:** each lasts 6 rounds. In winter little grows, everybody needs firewood, and the water near the shore freezes. Bring your ships into a harbor before that.

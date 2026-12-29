@@ -15,7 +15,8 @@ export const WEATHER = {
   flood: { flood: 1 }, fire: { fire: 1 }, quake: { quake: 1 }, drought: { crickets: 0.8, wind: 0.5 },
 };
 // how much is left of a sound when zoomed out completely: small things vanish, sea and weather stay
-const FAR = { waves: 0.3, highwaves: 0.45, wind: 0.35, blizzard: 0.45, tornado: 0.5, rain: 0.3, thunder: 0.5, flood: 0.3, quake: 0.4, fire: 0.15 };
+const FAR = { waves: 0.3, highwaves: 0.45, wind: 0.35, blizzard: 0.45, tornado: 0.5, rain: 0.3, thunder: 0.5, flood: 0.3, quake: 0.4, fire: 0.15, meadow: 0.6 };
+const SUMMER = 1; // then a whole meadow of crickets sings without a pause; a little grass is enough, it carries far, and a drought doesn't silence it
 const clamp = (x) => Math.max(0, Math.min(1, x));
 
 /** zoom 0 (closest) to 1 (everything) → radius of the circle that is heard, in map units */
@@ -38,10 +39,10 @@ export function createPlace(map) {
       const t = terrain[i]; if (!t) { water += w; sx += px * w; sz += pz * w; } else if (t === FOREST) { wood += w; wx += px * w; wz += pz * w; } else if (t === PASTURE || t === FIELD) { grass += w; if (t === PASTURE) lea += w; }
     }
     const k = 1 / WEIGHT, land = known - water; known *= k;
-    const winter = season === 3, rim = 4 * wood * (land - wood) * k * k; // no crickets and few birds in winter, no waves on the ice; bees in spring, over pastures and at the rim of forests
+    const chirps = season === SUMMER ? 'meadow' : 'crickets', winter = season === 3, rim = 4 * wood * (land - wood) * k * k; // no crickets and few birds in winter, no waves on the ice; bees in spring, over pastures and at the rim of forests
     if (season === 0) put('bees', clamp(lea * k * 1.2 + rim * 0.7), 0, 0);
     if (wood) put('birds', clamp(wood * k * 1.8) * (winter ? 0.25 : 1), wx / wood * R, wz / wood * R);
-    if (grass && !winter && season !== 0) put('crickets', 0.6 * clamp(grass * k * 1.3), 0, 0);
+    if (grass && !winter && season !== 0) put(chirps, 0.6 * clamp(season === SUMMER ? 1.15 * Math.sqrt(grass * k) : grass * k * 1.3), 0, 0);
     const mid = grid.cellAt(x, z), still = winter && mid >= 0 && (terrain[mid] > 0 || frozen(mid));
     if (water && !still) { // loudest where sea and land meet, softer on the open sea
       const coast = 4 * water * land * k * k; put('waves', clamp(0.35 * water * k + 0.8 * Math.sqrt(coast)), sx / water * R, sz / water * R);
@@ -51,12 +52,12 @@ export function createPlace(map) {
     if (winter) put('wind', 0.2 * known, 0, 0);
     if (river && !winter) { const i = grid.cellAt(x, z), d = i < 0 ? 1e3 : river[i], r = Math.max(0.5, R * 0.6); if (i >= 0 && (!seen || seen[i])) put('river', 0.9 * clamp(1 - d / r) ** 1.5 * Math.min(1, 1.2 / R), 0, 0); }
     for (const t of things) { const dx = t.x - x, dz = t.z - z, d = Math.sqrt(dx * dx + dz * dz) / R; if (d < 1 && THING[t.kind]) { const i = seen ? grid.cellAt(t.x, t.z) : 0; if (!seen || (i >= 0 && seen[i])) put(THING[t.kind], (1 - d) ** 1.3, dx, dz); } }
-    let bad = 0;
+    let bad = 0, wet = 0;
     for (const s of weather) { // heard from outside too, up to twice as far as the circle
       const dx = s.x - x, dz = s.z - z, d = Math.max(0, Math.sqrt(dx * dx + dz * dz) - s.r) / (R + 0.8), g = clamp(1 - d) ** 1.6 * (s.left == null ? 1 : 0.4 + 0.6 * s.left);
-      if (g > 0) for (const [name, v] of Object.entries(WEATHER[s.kind] ?? {})) put(name, g * v, dx, dz); if (s.kind !== 'quake') bad = Math.max(bad, g);
+      if (g > 0) for (const [name, v] of Object.entries(WEATHER[s.kind] ?? {})) put(name === 'crickets' ? chirps : name, g * v, dx, dz); if (s.kind !== 'quake') bad = Math.max(bad, g); if (s.kind !== 'quake' && s.kind !== 'drought') wet = Math.max(wet, g);
     }
-    for (const n of ['birds', 'crickets', 'gulls', 'cows', 'bees']) if (out[n]) out[n].level *= 1 - 0.9 * bad; // animals take cover
+    for (const n of ['birds', 'crickets', 'meadow', 'gulls', 'cows', 'bees']) if (out[n]) out[n].level *= 1 - 0.9 * (n === 'meadow' ? wet : bad); // animals take cover
     if (out.waves && out.highwaves) out.waves.level *= 1 - clamp(out.highwaves.level);
     for (const [n, o] of Object.entries(out)) { o.pan = Math.max(-0.8, Math.min(0.8, o.pan / o.level)); o.level = clamp(o.level) * nearness(n, zoom); }
     return out;

@@ -4,11 +4,18 @@ import { SOUNDS, RATE } from './synth.js';
 
 /** Loudness of each sound in the mix, and for single sounds the pause between two, in seconds, when much of it is around. */
 export const MIX = {
-  waves: { gain: 0.8 }, highwaves: { gain: 1 }, wind: { gain: 0.7 }, blizzard: { gain: 0.9 }, tornado: { gain: 1 }, rain: { gain: 0.75 }, river: { gain: 0.6 }, flood: { gain: 0.9 }, fire: { gain: 0.8 }, quake: { gain: 1 }, town: { gain: 0.45 }, bees: { gain: 0.3 },
+  waves: { gain: 0.8 }, highwaves: { gain: 1 }, wind: { gain: 0.7 }, blizzard: { gain: 0.9 }, tornado: { gain: 1 }, rain: { gain: 0.75 }, river: { gain: 0.6 }, flood: { gain: 0.9 }, fire: { gain: 0.8 }, quake: { gain: 1 }, town: { gain: 0.45 }, bees: { gain: 0.3 }, meadow: { gain: 0.66 },
   birds: { gain: 0.32, pause: [0.7, 3.5] }, cows: { gain: 0.4, pause: [4, 11] }, mining: { gain: 0.6, pause: [1.8, 4.5] }, chopping: { gain: 0.7, pause: [2.5, 6] }, hammering: { gain: 0.5, pause: [1.5, 4] },
   thunder: { gain: 0.9, pause: [5, 15] }, gulls: { gain: 0.22, pause: [6, 18] }, crickets: { gain: 0.14, pause: [1.5, 5] }, bell: { gain: 0.3, pause: [22, 45] }, callbell: { gain: 0.85, pause: [1e9, 1e9] }, whale: { gain: 0.45, pause: [30, 60] },
 };
 const between = (a, b) => a + Math.random() * (b - a);
+
+/** The last step: up to 0.7 nothing changes, louder peaks are rounded off below 1, so that many sounds at once don't crackle. */
+export function soften(ctx, from) {
+  const TOP = 4, n = 4097, curve = new Float32Array(n), down = ctx.createGain(), shape = ctx.createWaveShaper(); down.gain.value = 1 / TOP;
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * TOP, a = Math.abs(x); curve[i] = a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.29 * Math.tanh((a - 0.7) / 0.29)); }
+  shape.curve = curve; from.connect(down).connect(shape); return shape;
+}
 
 export function createMixer({ volume = 0.6, muted = false } = {}) {
   let ctx = null, master = null, worker = null, state = { volume, muted }, levels = {}, rest = null;
@@ -20,9 +27,9 @@ export function createMixer({ volume = 0.6, muted = false } = {}) {
   }
   function start() { // only after a click or a key: browsers forbid sound before
     if (ctx) return; ctx = new AudioContext({ latencyHint: 'playback' }); master = ctx.createGain(); master.gain.value = 0;
-    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -10; limit.ratio.value = 6; master.connect(limit).connect(ctx.destination);
+    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -10; limit.ratio.value = 6; master.connect(limit); soften(ctx, limit).connect(ctx.destination);
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data: { name, k, a } }) => { const id = `${name},${k}`, b = ctx.createBuffer(1, a.length, RATE); b.copyToChannel(a, 0); buffers.set(id, b); waiting.get(id).done(b); waiting.delete(id); };
+    worker.onmessage = ({ data: { name, k, a } }) => { const id = `${name},${k}`, sides = SOUNDS[name].stereo ? 2 : 1, n = a.length / sides, b = ctx.createBuffer(sides, n, RATE); for (let c = 0; c < sides; c++) b.copyToChannel(a.subarray(c * n, (c + 1) * n), c); buffers.set(id, b); waiting.get(id).done(b); waiting.delete(id); };
     document.addEventListener('visibilitychange', tune); tune();
   }
   function tune() {

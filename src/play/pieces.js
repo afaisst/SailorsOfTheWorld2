@@ -30,7 +30,7 @@ export function createPieces(view) {
 
   return {
     /** Everything that player p sees: their own things, and those of others where no fog lies, not even the light one (rules/sight.js). */
-    draw(game, colors, p = game.s.current) {
+    draw(game, colors, p = game.s.current, away = null) { // away: Map worker → cell, for firefighters whose last walk is shown again: where they set off
       const { s } = game, seen = game.maps[p], sight = game.sight(p), known = (x) => game.sees(x, p), cells = (list) => list.filter((x) => sight[x.cell]);
       const swap = viewer !== p; viewer = p; // another player looks: their clouds are there at once
       paused([...s.workers.filter((w) => w.working && w.paused && known(w)).map((w) => w.cell), ...s.settlements.filter(known).flatMap((t) => t.refineries.filter((r) => r.paused).map((r) => r.cells[0]))]);
@@ -38,9 +38,9 @@ export function createPieces(view) {
       view.setSight?.(sight, swap); if (swap) view.setOwners(null); // (land that the next player knows didn't change hands, so nothing lights up)
       view.setRoads(s.roads.flatMap((r) => seenRoad(r, p, sight)).map((r) => ({ ...r, stone: r.cells.map((c) => !!s.stone[c]) })), colors); view.setOwners(game.owner); view.setHarbors?.(s.harbors.filter(known), colors);
       const omen = game.warnings(p); view.setLighthouses?.(s.lighthouses.filter(known).map((h) => ({ ...h, warn: omen.lights.has(h.id) })), colors); dots(waves, [...new Set(omen.waves.flatMap((w) => [...w.sea.filter((_, k) => k % 5 === 0), ...w.beach]))], '#ffb347', 0.032, 0.8);
-      const busy = new Set(s.players.flatMap((_, q) => game.refining(q).filter((m) => m.amount).map((m) => `${m.home},${m.slot}`)));
+      const busy = new Set(s.players.flatMap((_, q) => game.refining(q).filter((m) => !m.waits).map((m) => `${m.home},${m.slot}`)));
       view.setSettlements(s.settlements.filter(known).map((t) => ({ ...t, capital: game.capital(t.player) === t, offense: game.offense(t), defense: game.defense(t), happiness: Math.max(0, Math.min(1, 0.5 + t.happy / (t.happy < 0 ? 10 : 15))), danger: game.threats(t).find((r) => known(r))?.player ?? null, refineries: t.refineries.filter((r) => r.tiles.length).map((r) => ({ ...r, busy: busy.has(`${t.id},${r.slot}`) })) })), colors);
-      view.setPeople(s.workers.filter((w) => known(w) && (w.working || w.build || w.target != null || !(game.inTown(w) || (w.town && game.inTown(w, w.town))))), s.riders.filter(known).map((r) => ({ ...fit(r), before: game.gate(r)?.id })), colors); // (who has no work stays inside the town)
+      view.setPeople(s.workers.filter((w) => known(w) && (w.working || w.build || w.target != null || away?.has(w.id) || !(game.inTown(w) || game.atPost(w) || (w.town && game.inTown(w, w.town))))).map((w) => (away?.has(w.id) ? { ...w, cell: away.get(w.id), target: w.target ?? w.cell } : w)), s.riders.filter(known).map((r) => ({ ...fit(r), before: game.gate(r)?.id })), colors); // (who has no work stays inside the town)
       const parched = new Set(s.weather.filter((w) => w.kind === 'drought').flatMap((w) => [...game.patch(w)])); view.setFields?.(game.fields().map((f) => { if (f.player === p) return f; const on = f.cells.map((c) => !!sight[c]), part = (list) => list?.filter((_, k) => on[k]); return { ...f, cells: part(f.cells), useful: part(f.useful) }; }).filter((f) => f.cells.length).map((f) => (parched.size && f.good === 'grain' ? { ...f, useful: f.cells.map((c, k) => f.useful?.[k] !== false && !parched.has(c)) } : f)), colors); // (corn dries up in a drought)
       view.setFishing?.(game.fishing().filter((f) => (f.ice ? f.works || f.stuck : f.boat) && known({ player: f.player, cell: f.house })), colors); view.setFishStock?.(cells(game.fishStock())); view.setShips?.(s.ships.filter(known).map(fit), colors);
       view.setMerchants?.(game.merchantsSeen(p).map(({ id, cell, harbor, trail }) => ({ id, cell, harbor, ...(trail && { cells: trail }) }))); view.setFog?.(seen, swap);
