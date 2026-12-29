@@ -8,6 +8,7 @@
 // behind (hidden tab, reconnected) skips the show and jumps to the latest state. The camera is never sent: everybody looks around on their own.
 // `truth` is the latest st, as it was sent or received. The game on the screen of somebody who only watches is a copy of it (see watch() in main.js).
 
+import { M } from '../text/index.js';
 const SOON = 120; // milliseconds: changes that follow each other so quickly are sent together
 
 export class NetPlay {
@@ -59,7 +60,7 @@ export class NetPlay {
     }
     const me = this.conn.room?.players.findIndex((p) => p.pid === this.conn.room.you) ?? -1; if (me < 0) return;
     this._reset(); Object.assign(this, { on: true, rid: d.rid, me, ctl: d.ctl, rev: d.st.rev ?? 0, by: d.st.by ?? 0, truth: d.st, busy: true }); this.known.set(this.rev, this.by); // (moves that arrive while the world is being made have to wait)
-    const rid = d.rid; this.does.start(d.world, d.st).then(() => { if (this.rid !== rid) return; this.busy = false; this._pump(); }, (e) => { console.error(e); this.does.over('This game can\'t be shown here. Try another browser.'); });
+    const rid = d.rid; this.does.start(d.world, d.st).then(() => { if (this.rid !== rid) return; this.busy = false; this._pump(); }, (e) => { console.error(e); this.does.over(M`This game can't be shown here. Try another browser.`); });
   }
   _push(it) { if (this.on) { this.queue.push(it); this._pump(); } }
   async _pump() {
@@ -76,7 +77,7 @@ export class NetPlay {
   async _show(ev) { try { await this.does.show(this.truth, ev); } catch (e) { console.error(e); } }
   _room() {
     if (!this.on) return; const { room } = this.conn;
-    if (room.phase === 'lobby') return this.does.over(room.you ? 'The game has ended. It is saved on the host\'s computer.' : 'The host\'s computer was restarted. The game is saved there.'); // (nobody is known after a restart)
+    if (room.phase === 'lobby') return this.does.over(room.you ? M`The game has ended. It is saved on the host's computer.` : M`The host's computer was restarted. The game is saved there.`); // (nobody is known after a restart)
     if (this.helping && this.here(this.turn)) this._push({}); else this.does.changed();
   }
 }

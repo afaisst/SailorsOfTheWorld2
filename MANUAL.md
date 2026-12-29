@@ -79,6 +79,7 @@ Open it with **Menu** at the top right, or with Esc when nothing is selected. If
 | Save game | Saves under a name of up to 40 letters, or replaces a saved game |
 | Open a saved game | Lists all saved games with round, players and time. The × deletes one |
 | Graphics | High, Balanced (the normal choice) or Fast. It changes at once and is remembered |
+| Language | English or German (Deutsch). It changes at once and is remembered. You can also choose it at the top right of the start screen. The first time, the game takes the language of your browser |
 | Main menu | Goes back to the start screen. The game is kept as the last game |
 
 ### Saved games at one computer
@@ -95,7 +96,7 @@ One computer is the **host**. It runs the game with `start.command` (Mac or Linu
 - **What you see:** your own kingdom, all the time. Your goods, messages and explored land are only shown to you. You can look around while others play, and you see their moves where nothing hides them (see [Light fog on the main island](#light-fog-on-the-main-island)).
 - **Away:** whoever has no connection for about **6 seconds** counts as away. If it is their turn, the host can press **Play for** and their name. If the host is away too, another player can do it.
 - **Coming back:** open the address again and press **That's me** beside your name.
-- **Menu:** Graphics, **Leave the game** (the others can go on, and you can come back) and, for the host, **End the game** for everybody.
+- **Menu:** Graphics, Language (everybody plays in their own), **Leave the game** (the others can go on, and you can come back) and, for the host, **End the game** for everybody.
 - **Saving:** once the first towns stand, the game is saved after every move, in the folder `multiplayer/saved` on the host's computer. The latest **10** games are kept, and the host opens them with **Open a saved game** on the start screen while **WiFi** is chosen. Whoever isn't there yet can join later.
 - Nothing goes over the internet. The host's window must stay open while you play.
 

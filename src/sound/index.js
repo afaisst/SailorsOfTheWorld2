@@ -5,6 +5,7 @@
 import { TERRAIN } from '../map/mapData.js';
 import { createPlace } from './place.js';
 import { createMixer } from './mixer.js';
+import { T, onLanguage } from '../text/index.js';
 
 const KEY = 'sotw2-sound', EVERY = 200; // milliseconds between two looks around
 const WORK = { pasture: 'cows', mountains: 'mine', forest: 'wood' };
@@ -48,8 +49,8 @@ export function createGameSound(view) {
     /** { volume: 0 to 1, muted } */
     set, get state() { return mixer.state; }, get playing() { return mixer.playing; },
     control() {
-      const box = document.createElement('span'), b = document.createElement('button'), r = document.createElement('input'); box.style.cssText = 'display:inline-flex;align-items:center;gap:8px'; b.type = 'button'; r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.01; r.value = mixer.state.volume; r.style.width = '90px'; r.ariaLabel = 'Volume';
-      const show = () => { const off = mixer.state.muted || !mixer.state.volume; b.textContent = off ? '🔇' : '🔊'; b.title = b.ariaLabel = off ? 'Sound on' : 'Mute'; }; show();
+      const box = document.createElement('span'), b = document.createElement('button'), r = document.createElement('input'); box.style.cssText = 'display:inline-flex;align-items:center;gap:8px'; b.type = 'button'; r.type = 'range'; r.min = 0; r.max = 1; r.step = 0.01; r.value = mixer.state.volume; r.style.width = '90px'; 
+      const show = () => { const off = mixer.state.muted || !mixer.state.volume; b.textContent = off ? '🔇' : '🔊'; b.title = b.ariaLabel = off ? T`Sound on` : T`Mute`; r.ariaLabel = T`Volume`; }; show(); onLanguage(show);
       b.onclick = () => { set(mixer.state.volume ? { muted: !mixer.state.muted } : { muted: false, volume: 0.6 }); r.value = mixer.state.volume; show(); }; r.oninput = () => { set({ volume: +r.value, muted: false }); show(); }; box.append(b, r); return box;
     },
   };

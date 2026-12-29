@@ -382,3 +382,14 @@ dialog.saves .drop { width: 40px; padding: 0; font-size: 20px; color: var(--soft
 .overview .drop-down { display: inline-flex; margin-left: 8px; font-size: 16px; } dialog.overview label { white-space: nowrap; }
 #menu :is(label, .line) { margin: 5px 0; } #menu form { padding-top: 16px; padding-bottom: 18px; } #menu h1 + p { margin-bottom: 10px; }
 #menu :is(.what, #chart) { cursor: help; } #say .more { white-space: pre-line; }
+
+/* The language: a small button for each, at the top right of the start menu. */
+.languages { display: flex; justify-content: flex-end; gap: 4px; } #menu .languages button { width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 10px; border: 0; border-radius: 9px; background: none; box-shadow: none; color: var(--soft); font: 500 13px Fredoka, sans-serif; cursor: pointer; } #menu .languages button:hover { background: #4a362814; } #menu .languages button.on { background: #4a36281f; color: var(--ink); }
+#menu form { position: relative; } #menu .languages { position: absolute; top: 12px; right: 14px; }
+/* German words are longer. */
+#goods:lang(de) .row { grid-template-columns: 24px 56px 24px 20px 14px 24px 84px 28px 26px; }
+.overview:lang(de) .lanes { grid-template-columns: 178px 138px 178px 138px; }
+#picked.dock .loyal:lang(de) .slide { grid-template-columns: 24px 104px minmax(44px, 1fr) 26px 90px; }
+@media (max-width: 1450px) { #picked.dock .loyal:lang(de) .slide { grid-template-columns: 24px 96px minmax(30px, 1fr) 22px 84px; } }
+@media (max-width: 1240px) { #picked.dock .loyal:lang(de) .slide { grid-template-columns: 22px 84px minmax(24px, 1fr) 20px 70px; } }
+#lens.open:lang(de) .btns { gap: 5px 4px; } #lens.open:lang(de) .btns button { padding: 5px 8px; font-size: 13.5px; }

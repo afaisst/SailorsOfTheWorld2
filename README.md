@@ -28,6 +28,8 @@ At one computer, the game saves itself after every step, and **Continue the last
 
 Saved games stay in the browser and at the address where you played. A game saved on the website doesn't show up in the copy on your own computer, and the other way around.
 
+You can play in English or German: choose at the top right of the start screen, or change **Language** in the menu while you play.
+
 If the game doesn't run smoothly, set **Graphics** in the menu to **Fast**.
 
 ## The goal
@@ -74,7 +76,7 @@ On the Continent map, the points alone are enough. You can also win by taking ov
 | See what something does | Point at it |
 | Open a town, worker, harbor or ship | Click it |
 | Cancel a selection | Esc |
-| Open the menu: save, open, graphics | **Menu** at the top right, or Esc when nothing is selected |
+| Open the menu: save, open, graphics, language | **Menu** at the top right, or Esc when nothing is selected |
 | Take back a step | The round orange arrow at the lower left |
 | Show borders, yields, slopes and more | **Lens** at the lower left |
 

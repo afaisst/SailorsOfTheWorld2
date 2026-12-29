@@ -54,3 +54,5 @@ footer { padding: 6px 16px 40px; text-align: center; } footer a:not(.button) { c
   .points { grid-template-columns: 1fr 1fr; } .legend { columns: 1; } .chains, dl { grid-template-columns: 1fr; } figcaption { display: block; } figcaption p { margin-bottom: 12px; }
   .shot span { width: 18px; height: 18px; font-size: 11px; box-shadow: 0 0 0 2px #fff; } .steps li { grid-template-columns: 20px 36px 1fr; gap: 10px; } .steps i[data-icon] { width: 36px; height: 36px; }
 }
+.title > .languages { position: absolute; top: 14px; right: 16px; display: flex; gap: 4px; padding: 5px; border-radius: 14px; background: var(--card); } header { position: relative; }
+.languages button { padding: 5px 12px; border: 0; border-radius: 10px; background: none; color: var(--soft); font: 500 16px Fredoka, sans-serif; cursor: pointer; } .languages button.on { background: #4a36281f; color: var(--ink); }

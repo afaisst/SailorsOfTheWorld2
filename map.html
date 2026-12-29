@@ -25,7 +25,7 @@
     <div hidden>
     <label>Islands <select id="islands"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
     <label>Main island <span id="mainNote"></span> <input id="main" type="range" min="1" max="2" step="0.05" value="1" /></label>
-    <label>Island size <select id="size"><option>small</option><option>medium</option><option>large</option></select></label>
+    <label>Island size <select id="size"><option value="small">small</option><option value="medium">medium</option><option value="large">large</option></select></label>
     <label>Soft borders <input id="blend" type="range" min="0" max="6" step="1" /></label>
     <label>Mountain height <input id="peaks" type="range" min="0.4" max="1.8" step="0.05" /></label>
     </div>
@@ -45,6 +45,7 @@
     <p id="info"></p><p id="stats"></p>
     <p>Drag to move · Shift + drag to turn (left, right) and tilt (up, down) · scroll to zoom</p>
   </div>
+  <script type="module" src="./src/text/page.js"></script>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
