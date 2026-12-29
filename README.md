@@ -1,6 +1,6 @@
 # Sailors of the World
 
-A strategy game about building a kingdom and exploring the world, for 2 to 4 players, at one computer or over WiFi. Settle the main island, make your people happy, and sail into the fog to find new land.
+A strategy game about building a kingdom and exploring the world, for 1 to 4 players, at one computer or over WiFi. Settle the main island, make your people happy, and sail into the fog to find new land.
 
 **[Play the game](https://afaisst.github.io/SailorsOfTheWorld2)** · **[Detailed manual](MANUAL.md)** (all rules, prices and numbers)
 
@@ -48,7 +48,7 @@ On the Continent map, the points alone are enough. You can also win by taking ov
 1. **Place your town.** The game shows where it can stand: with forest, hills and corn land close by.
 2. **Build your two free roads.** Workshops can only stand beside your roads, so lead them to the land you want to use.
 3. **Send your two workers to work.** Click **Worker**, then a glowing spot. A woodcutter and a brickmaker are a good start, because most things cost wood and bricks. They walk there, build for 2 turns, and then bring in goods every turn.
-4. **End your turn.** The next player takes over at the same computer.
+4. **End your turn.** The next player takes over at the same computer. If you play alone, the next round starts right away.
 5. **Build a bakery soon.** Click your town and choose **New refinery**. A farmer grows the corn, and a worker in the bakery turns it into bread. Without food, your people get unhappy and work less.
 6. **Grow.** A new home brings a new worker. More workers push your border outward, which makes room for more towns.
 7. **Go to sea.** Build a harbor on a beach, then a ship. Load the goods for a town and sail across the deep sea.

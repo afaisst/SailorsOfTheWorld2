@@ -39,8 +39,8 @@ export function createMinimap(canvas, engine, colors) {
     const shape = (color, draws) => { s.fillStyle = color; s.beginPath(); draws(); s.closePath(); s.stroke(); s.fill(); };
     for (const h of game.s.harbors) if (game.sees(h, p)) { const [x, y] = spot(h.cell); shape(colors[h.player], () => s.arc(x, y, 3.5, 0, 7)); }
     for (const t of game.s.settlements) if (game.sees(t, p)) { const [x, y] = spot(t.cell), r = t.kind === 'city' ? 8 : 6; shape(colors[t.player], () => s.rect(x - r, y - r, 2 * r, 2 * r)); }
-    const boat = (cell, color, on = sight) => { if (!on[cell]) return; const [x, y] = spot(cell); shape(color, () => { s.moveTo(x, y - 9); s.lineTo(x + 7, y + 6); s.lineTo(x - 7, y + 6); }); };
-    for (const m of game.merchantsSeen(p)) boat(m.cell, '#fffaf0', seen); for (const q of game.s.pirates) boat(q.cell, '#222', seen); for (const x of game.s.ships) boat(x.cell, colors[x.player]);
+    const boat = (cell, color) => { if (!sight[cell]) return; const [x, y] = spot(cell); shape(color, () => { s.moveTo(x, y - 9); s.lineTo(x + 7, y + 6); s.lineTo(x - 7, y + 6); }); };
+    for (const m of game.merchantsSeen(p)) boat(m.cell, '#fffaf0'); for (const q of game.piratesSeen(p)) boat(q.cell, '#222'); for (const x of game.s.ships) boat(x.cell, colors[x.player]);
     last = '';
   }
   /** The corners of the screen on the sea: [[x, z], …]. Rays that never come down end far out. */

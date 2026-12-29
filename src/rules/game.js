@@ -1078,7 +1078,7 @@ export class Game {
     if (this.s.phase !== 'setup') return null;
     return this.s.setupTown == null ? 'town' : this.s.setupRoads < SETUP_ROADS ? 'road' : null;
   }
-  /** Ends the turn and starts the next one. Returns what happened: { moves, arrivals, harbors, lighthouses: finished ones, grown, weather, fires: [{ player, n, cell }] wood lost to a fire that spread, battered: ships that were hit, damaged: buildings, see wreck, income, lost: see spoils, made: see refining, sunk: [{ id, player, cell, cargo, boat }] (player null = a merchant, left: workers who had enough of their town, see leave in loyalty.js, boat = a fishing boat, id = its fisher), merchants: { coming, landed, gone } }, or null. moves = of the player who
+  /** Ends the turn and starts the next one. Returns what happened: { moves, arrivals, harbors, lighthouses: finished ones, grown, weather, fires: [{ player, n, cell }] wood lost to a fire that spread, battered: ships that were hit, damaged: buildings, see wreck, income, lost: see spoils, made: see refining, sunk: [{ id, player, cell, cargo, boat }] (player null = a merchant, left: workers who had enough of their town, see leave in loyalty.js, boat = a fishing boat, id = its fisher), merchants: { coming, landed, gone, iced: frozen in since this round } }, or null. moves = of the player who
    *  ends the turn, arrivals = of the next player's workers. */
   endTurn() {
     if (this.endTurnBlocker()) return null;
@@ -1088,7 +1088,7 @@ export class Game {
     if (s.phase !== 'setup') sunk.push(...this.sinkBoats((c) => s.tornados.some((t) => this.map.grid.distance(t.cell, c) <= TORNADO_REACH)));
     if (s.phase === 'setup') {
       s.setupTown = null; s.setupRoads = 0;
-      if (++s.setupStep < this.setupOrder.length) { s.current = this.setupOrder[s.setupStep]; return { moves, arrivals: [], harbors: [], lighthouses: [], grown: [], weather: null, fires, battered: [], damaged: [], income: {}, lost: {}, made: [], sunk: [], raids: [], meals: [], left: [], turned: [], loads: [], season: null, merchants: { coming: [], landed: [], gone: [] } }; }
+      if (++s.setupStep < this.setupOrder.length) { s.current = this.setupOrder[s.setupStep]; return { moves, arrivals: [], harbors: [], lighthouses: [], grown: [], weather: null, fires, battered: [], damaged: [], income: {}, lost: {}, made: [], sunk: [], raids: [], meals: [], left: [], turned: [], loads: [], season: null, merchants: { coming: [], landed: [], gone: [], iced: [] } }; }
       s.phase = 'main'; s.current = 0; s.players.forEach((_, p) => pay(this.stock(p), START_GOODS, 1));
     } else {
       s.current = (s.current + 1) % n;
@@ -1098,7 +1098,7 @@ export class Game {
       for (const c in s.waters) { const x = s.waters[c]; if (x.wait > 0) x.wait--; else if ((x.left += 1 / (FISH_REST * n)) >= 1) delete s.waters[c]; }
       for (const c in s.trees) if (--s.trees[c].turnsLeft <= 0) delete s.trees[c];
     }
-    const merchants = s.current === 0 ? this.moveMerchants() : { coming: [], landed: [], gone: [] };
+    const merchants = s.current === 0 ? this.moveMerchants() : { coming: [], landed: [], gone: [], iced: [] };
     const raids = s.current === 0 && s.phase !== 'setup' ? this.movePirates(sunk) : [];
     const lighthouses = this.growLighthouses(s.current), harbors = this.growHarbors(s.current), arrivals = this.moveWorkers(s.current), grown = this.growBorders(s.current), weather = this.breakWaves() ?? this.strikeWeather(), battered = [...struck, ...this.batter(sunk)], damaged = this.wreck(), loads = rolled(this, s.current), income = this.income(s.current, loads), lost = this.spoils(s.current, income), made = this.refining(s.current, income, lost);
     { const struck = this.struckCells(), net = ways(this, s.current), at = this.workersOf(s.current).filter((w) => w.working && route(this, w.cell, s.current, net)), cut = at.filter((w) => (w.area != null || w.trade === 'fish') && this.yieldOf(w, struck)).map((w) => [w, this.yieldOf(w, struck)]);
@@ -1277,8 +1277,12 @@ export class Game {
   /** The bad weather over a cell, or null. */
   /** Does player p see anything of this bad weather? */
   weatherSeen(w, p = this.s.current) { const sight = this.sight(p); return this.patch(w).some((c) => sight[c]); }
-  /** The merchants that player p sees: those in sight, and all that head for their own harbors over water they know. */
-  merchantsSeen(p = this.s.current) { const sight = this.sight(p); return this.s.merchants.filter((m) => sight[m.cell] || (this.maps[p][m.cell] && this.harbor(m.harbor)?.player === p)); }
+  /** The merchants, pirates and tornados that player p sees. A tornado that an own lighthouse warns about counts, too. */
+  merchantsSeen(p = this.s.current) { const sight = this.sight(p); return this.s.merchants.filter((m) => sight[m.cell]); }
+  piratesSeen(p = this.s.current) { const sight = this.sight(p); return this.s.pirates.filter((q) => sight[q.cell]); }
+  tornadosSeen(p = this.s.current) { const sight = this.sight(p), told = this.warnings(p).tornados; return this.s.tornados.filter((t) => sight[t.cell] || (this.maps[p][t.cell] && told.includes(t))); }
+  /** What player p will still see when their turn begins: the fog closes then over the ways that riders and ships took in their last one. */
+  sightLater(p) { const { scouted } = this.s, kept = scouted[p]; if (p === this.s.current || !kept) return this.sight(p); delete scouted[p]; const sight = this.sight(p); scouted[p] = kept; return sight; }
   weatherAt(cell) { return this.s.weather.find((w) => this.hits(w, cell)) ?? null; }
   /** Is a cell close to the way a tornado takes next? */
   inTornadoPath(t, cell) {
@@ -1366,16 +1370,19 @@ export class Game {
   merchant(id) { return this.s.merchants.find((m) => m.id === id); }
   /** The merchant lying at a harbor, or null. */
   merchantAt(harbor) { return this.s.merchants.find((m) => m.harbor === harbor && m.stay) ?? null; }
-  /** Once per round: merchants sail on, land or leave, and new ones set out. */
+  /** Does the ice hold this merchant in port? It stays there and trades on until the harbor is open again. */
+  icebound(m) { return m.stay > 0 && this.frozen(this.quayOf(m.harbor)); }
+  /** Once per round: merchants sail on, land or leave, and new ones set out, but none that couldn't land before winter. */
   moveMerchants() {
-    const { s } = this, out = { coming: [], landed: [], gone: [] }, gale = this.struckCells();
+    const { s } = this, out = { coming: [], landed: [], gone: [], iced: [] }, gale = this.struckCells();
     for (const m of [...s.merchants]) {
+      if (this.icebound(m)) { if (!m.iced) out.iced.push(m); m.iced = true; continue; } if (m.iced) { delete m.iced; continue; } // (the ice has just gone: it leaves in the next round at the earliest)
       if (m.stay) { if (--m.stay === 0) { s.merchants.splice(s.merchants.indexOf(m), 1); out.gone.push(m); } continue; }
       if (gale.has(m.cell)) continue;
       m.trail = [m.cell]; let left = SAIL + 1e-6; while (m.way.length) { left -= this.map.grid.distance(m.cell, m.way[0]); if (left < 0) break; m.cell = m.way.shift(); m.trail.push(m.cell); }
       if (!m.way.length) { m.stay = MERCHANT_STAY; out.landed.push(m); }
     }
-    const ready = s.harbors.filter((h) => h.stage >= BUILD_TURNS), free = this.winter ? [] : ready.filter((h) => !s.merchants.some((m) => m.harbor === h.id)); for (const h of ready) s.visits[h.id] ??= s.round;
+    const ready = s.harbors.filter((h) => h.stage >= BUILD_TURNS), free = this.winter || Math.floor((dayOf(s) + MERCHANT_WAY) / SEASON_ROUNDS) === WINTER ? [] : ready.filter((h) => !s.merchants.some((m) => m.harbor === h.id)); for (const h of ready) s.visits[h.id] ??= s.round;
     const pull = new Map(free.map((h) => [h, 1])); for (const t of s.settlements) { const n = this.effect(t, 'trade'), h = n && this.marketHarbor(t); if (h && pull.has(h)) pull.set(h, pull.get(h) + n * MARKET); }
     if (free.length && this.rand() < sum([...pull.values()]) / MERCHANT_EVERY) {
       const weight = (h) => (1 + s.round - s.visits[h.id]) * pull.get(h); let k = this.rand() * free.reduce((n, h) => n + weight(h), 0);

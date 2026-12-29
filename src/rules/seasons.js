@@ -88,7 +88,7 @@ export function ashore(map, cell) {
  * What a new round does to seasons and ice. Call it right after the round (or yearShift) has changed; was: the round of the year before it (dayOf).
  * Water freezes: ships there that don't lie at an own harbor or town are stuck, and so are fishing boats. Boats that are still beyond the ice stay out and fish (w.out), because their jetty is frozen, until it gets to them.
  * It thaws: whatever is still stuck there sinks, and everybody who stood on that ice gets to the nearest shore.
- * Returns null if nothing happened, or { from, to: seasons, the same if only the ice changed, stuck: [{ id, player, cell, boat }], sunk: as in endTurn, ashore: [{ id, player, from, cell }], gone: merchants who left }.
+ * Returns null if nothing happened, or { from, to: seasons, the same if only the ice changed, stuck: [{ id, player, cell, boat }], sunk: as in endTurn, ashore: [{ id, player, from, cell }], gone: merchants who turned around on their way (those in port stay, see icebound in game.js) }.
  */
 export function turnSeason(game, was) {
   const { s, map } = game, day = dayOf(s), from = Math.floor(was / SEASON_ROUNDS), to = Math.floor(day / SEASON_ROUNDS), r0 = iceReach(was), r1 = iceReach(day); if (to === from && r0 === r1) return null;
@@ -96,7 +96,7 @@ export function turnSeason(game, was) {
   if (to !== from && to === WINTER) {
     for (const w of s.workers) if (w.trade === 'fish') { if (w.working && !w.boat && !w.damaged && !w.bell && !w.paused && !game.lake(w.ground)) w.out = w.cell; w.bell = false; } // (a boat that is home is safe, and its fisher walks onto the ice)
     for (const w of s.weather) if (w.kind === 'flood') s.lush.push(game.richSoil(w.cell)); s.weather = s.weather.filter((w) => w.kind === 'storm' || w.kind === 'quake'); s.brew = [];
-    out.gone = s.merchants; s.merchants = [];
+    out.gone = s.merchants.filter((m) => !m.stay); s.merchants = s.merchants.filter((m) => m.stay);
   } else if (to !== from && from !== WINTER && to !== 1) s.weather = s.weather.filter((w) => w.kind !== 'drought');
   if (old) {
     for (const x of s.ships) if (x.stuck && !ice?.[x.cell]) { if (game.dock(x.id)) delete x.stuck; else out.sunk.push({ id: x.id, player: x.player, cell: x.cell, cargo: { ...x.cargo }, by: 'ice' }); }

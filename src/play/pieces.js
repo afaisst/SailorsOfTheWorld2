@@ -1,6 +1,7 @@
 // What the game screen adds to the landscape: glowing spots, the planned road.
 import * as THREE from 'three';
 import { seenRoad } from '../rules/sight.js';
+import { SIGN_SIZE, SIGN_FADE } from '../render/loyalty.js';
 
 const fit = (x) => ({ ...x, health: (x.hp ?? 100) / 100 }); // ships and riders, with their health from 0 to 1
 export function createPieces(view) {
@@ -19,8 +20,12 @@ export function createPieces(view) {
   ring.renderOrder = 6; ring.visible = false; root.add(ring);
 
   // a small sign over every building whose work is paused
-  const sign = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fbf6ea'; x.strokeStyle = '#4a3628'; x.lineWidth = 5; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#4a3628'; x.fillRect(21, 19, 8, 26); x.fillRect(35, 19, 8, 26); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }); })(), signs = new THREE.Group(); root.add(signs);
-  const paused = (cells) => { signs.clear(); for (const c of cells) { const o = new THREE.Sprite(sign); o.position.copy(at(c, 0.3)); o.scale.setScalar(0.13); o.renderOrder = 8; signs.add(o); } };
+  const sign = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fbf6ea'; x.strokeStyle = '#4a3628'; x.lineWidth = 5; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#4a3628'; x.fillRect(21, 19, 8, 26); x.fillRect(35, 19, 8, 26); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true });
+    m.onBeforeCompile = (s) => { // as large as the signs over the towns, at every zoom
+      s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vFade; void main() {').replace('mvPosition.xy += rotatedPosition;', `{ float d = -mvPosition.z, s = ${SIGN_SIZE}; vFade = ${SIGN_FADE}; mvPosition.y += s * 0.6; mvPosition.xy += position.xy * s * 1.02; }`);
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vFade; void main() {').replace('#include <opaque_fragment>', 'diffuseColor.a *= vFade;\n#include <opaque_fragment>');
+    }; return m; })(), signs = new THREE.Group(); root.add(signs);
+  const paused = (cells) => { signs.clear(); for (const c of cells) { const o = new THREE.Sprite(sign); o.position.copy(at(c, 0.16)); o.frustumCulled = false; o.renderOrder = 8; signs.add(o); } };
 
   return {
     /** Everything that player p sees: their own things, and those of others where no fog lies, not even the light one (rules/sight.js). */
@@ -44,9 +49,9 @@ export function createPieces(view) {
       view.setLoads(s.loads.filter((x) => known({ player: x.player, cell: x.cells[x.at] })).map((x) => ({ id: x.id, player: x.player, good: x.good, amount: x.n, cells: x.cells, from: swap ? x.at : x.from, at: x.at })), colors); // (the carts of another player stand where they are; they only roll when their turn begins)
       view.engine.redrawShadows();
     },
-    pirates(game, p = game.s.current) { view.setPirates?.(game.s.pirates.filter((q) => game.maps[p][q.cell]).map(({ id, cell, trail, hp }) => ({ id, cell, ...(trail?.length > 1 && { cells: trail }), health: hp / 100 }))); },
-    /** The tornados over the known sea. Only a lighthouse knows where they go next. */
-    tornados(game, p = game.s.current) { const known = game.warnings(p).tornados; view.setTornados(game.s.tornados.filter((t) => game.maps[p][t.cell]).map((t) => ({ id: t.id, cell: t.cell, ...(known.includes(t) && { next: t.next }) }))); },
+    pirates(game, p = game.s.current) { view.setPirates?.(game.piratesSeen(p).map(({ id, cell, trail, hp }) => ({ id, cell, ...(trail?.length > 1 && { cells: trail }), health: hp / 100 }))); },
+    /** The tornados that the player sees. Only a lighthouse knows where they go next. */
+    tornados(game, p = game.s.current) { const known = game.warnings(p).tornados; view.setTornados(game.tornadosSeen(p).map((t) => ({ id: t.id, cell: t.cell, ...(known.includes(t) && { next: t.next }) }))); },
     /** Places a worker can go to. */
     spots(cells) { dots(marks, cells, '#fff7c2', 0.045, 0.8); },
     /** The circle a worker works in: { cell, r, ok }, or null. */

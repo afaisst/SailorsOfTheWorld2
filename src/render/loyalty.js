@@ -7,6 +7,8 @@ import { Batch, materials } from './people.js';
 import { kit, merge } from './houseModels.js';
 
 const HAPPY = 0.7, SPAN = 0.14; // from which happiness on the town shows it; half the length of a string of pennants
+/** How large a sign is (GLSL, in map units) at the distance d from the camera, and how it fades out far away. The pause signs (src/play/pieces.js) use the same. */
+export const SIGN_SIZE = 'clamp(d * 0.0245, 0.06, 0.32)', SIGN_FADE = '1.0 - smoothstep(15.0, 24.0, d)';
 const FULL = 10; // with this much offense or defense a ring is full
 
 /** Pictures for the signs, the same as in the menus: a sad, a calm and a smiling face, sword and shield. */
@@ -58,8 +60,8 @@ export function createLoyalty(map, R) {
     }
     U.uIcons ??= { value: icons() };
     sheet(card, { at: [4, at], show: [3, show], tint: [3, tint] }, { depthTest: false,
-      vertexShader: `${FOG_GLSL} attribute vec4 at; attribute vec3 tint, show; uniform float uTime; varying vec2 vP; varying vec3 vC, vS; varying float vA, vD; void main() { vP = vec2((position.x + 0.5) * 3.0, position.y + 0.5); vS = show; vC = tint; vD = at.w; vec4 mv = viewMatrix * vec4(at.xyz, 1.0); float d = -mv.z, s = clamp(d * 0.0245, 0.06, 0.32) * (1.0 + at.w * (0.08 + 0.07 * sin(uTime * 3.2)));
-        vA = mix(1.0 - smoothstep(15.0, 24.0, d), 1.0, at.w); mv.y += s * 0.6; mv.xy += position.xy * vec2(3.0, 1.0) * s; gl_Position = projectionMatrix * mv; ${veilAt('at.xz')} }`,
+      vertexShader: `${FOG_GLSL} attribute vec4 at; attribute vec3 tint, show; uniform float uTime; varying vec2 vP; varying vec3 vC, vS; varying float vA, vD; void main() { vP = vec2((position.x + 0.5) * 3.0, position.y + 0.5); vS = show; vC = tint; vD = at.w; vec4 mv = viewMatrix * vec4(at.xyz, 1.0); float d = -mv.z, s = ${SIGN_SIZE} * (1.0 + at.w * (0.08 + 0.07 * sin(uTime * 3.2)));
+        vA = mix(${SIGN_FADE}, 1.0, at.w); mv.y += s * 0.6; mv.xy += position.xy * vec2(3.0, 1.0) * s; gl_Position = projectionMatrix * mv; ${veilAt('at.xz')} }`,
       fragmentShader: `uniform sampler2D uIcons; varying vec2 vP; varying vec3 vC, vS; varying float vA, vD; void main() {
         float i = clamp(floor(vP.x), 0.0, 2.0), m = i < 0.5 ? vS.x : i < 1.5 ? vS.y : vS.z, e = fwidth(vP.y) * 1.6; vec2 p = (vec2(vP.x - i, vP.y) - 0.5) * 2.06; float r = length(p); if (m < 0.0 || r > 1.0) discard;
         vec3 good = vec3(0.12, 0.5, 0.1), fair = vec3(0.92, 0.58, 0.04), bad = vec3(0.68, 0.06, 0.03), c = m > 0.5 ? mix(fair, good, smoothstep(0.5, 0.8, m)) : mix(bad, fair, smoothstep(0.15, 0.5, m));
@@ -73,7 +75,7 @@ export function createLoyalty(map, R) {
   /** A gold star over the signs of a capital. It stays when the signs fade out far away, so that the capitals can be found on the whole map. */
   function stars(all) {
     sheet(card, { at: [4, all.flatMap((t) => [t.x, t.top + 0.07, t.z, t.danger == null ? 0 : 1])], over: [1, all.map((t) => +told(t))] }, { depthTest: false,
-      vertexShader: `${FOG_GLSL} attribute vec4 at; attribute float over; uniform float uTime; varying vec2 vP; void main() { vP = position.xy * 2.0; vec4 mv = viewMatrix * vec4(at.xyz, 1.0); float d = -mv.z, s = clamp(d * 0.0245, 0.06, 0.32) * (1.0 + at.w * (0.08 + 0.07 * sin(uTime * 3.2)));
+      vertexShader: `${FOG_GLSL} attribute vec4 at; attribute float over; uniform float uTime; varying vec2 vP; void main() { vP = position.xy * 2.0; vec4 mv = viewMatrix * vec4(at.xyz, 1.0); float d = -mv.z, s = ${SIGN_SIZE} * (1.0 + at.w * (0.08 + 0.07 * sin(uTime * 3.2)));
         mv.y += s * (0.6 + 0.92 * over * (1.0 - smoothstep(15.0, 24.0, d) * (1.0 - at.w))); mv.xy += position.xy * max(s, d * 0.018) * 1.12; gl_Position = projectionMatrix * mv; ${veilAt('at.xz')} }`,
       fragmentShader: `varying vec2 vP; void main() { // distance to a star with five points, below 0 inside
         vec2 p = vP; p.y -= -0.06; const vec2 a = vec2(0.809017, -0.587785), b = vec2(-0.809017, -0.587785); float R = 0.8; p.x = abs(p.x); p -= 2.0 * max(dot(a, p), 0.0) * a; p -= 2.0 * max(dot(b, p), 0.0) * b; p.x = abs(p.x); p.y -= R;

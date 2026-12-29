@@ -46,7 +46,7 @@ All rules and numbers of the game. If you just want to start playing, read the [
 | Setting | Choices |
 |---|---|
 | One computer or WiFi | All take turns at one computer, or everybody plays at their own (see [Playing over WiFi](#playing-over-wifi)) |
-| Players | 2 to 4, added and removed with + and −. Each has a name and one of 7 colors |
+| Players | 1 to 4, added and removed with + and −, see [Playing alone](#playing-alone). Each has a name and one of 7 colors |
 | Map | Islands, Continent or Mixed |
 | Islands | few to many |
 | Water in the land | little to much |
@@ -59,6 +59,15 @@ All rules and numbers of the game. If you just want to start playing, read the [
 Point at the name of a setting to read what it does.
 
 The small map shows the heights: yellow land is low, red land is high, and the lines join places of the same height. Flags mark the islands that count as new islands. Below the map are **Continue the last game**, **Open a saved game** and the links **How to play** and **Map maker**. The first two only show up when there is a game to open.
+
+### Playing alone
+
+Press − until only one player is left. The rules are the same as with several players, also the [light fog](#light-fog-on-the-main-island) and the unexplored sea, with these differences:
+
+- When you end your turn, the next round starts right away.
+- You can only win with points, see [section 3](#3-winning). The longest road gives its 2 points, too.
+- There are no rivals, so nothing can be taken over. Watchtowers and fortresses can be built, but their defense has no use. Offense still makes your ships stronger against pirates.
+- Over WiFi you need at least 2 players.
 
 ### The menu in the game
 
@@ -103,7 +112,7 @@ The land of the main island is known to everybody. Once all first towns and road
 There are two ways to win, checked during your own turn:
 
 - **Points:** reach the points to win (normally 10) **and** have a town or city across the deep sea. On the Continent map, or if no island lies across the deep sea, the points alone are enough.
-- **Conquest:** hold two thirds (rounded up) of all towns and cities that other players founded.
+- **Conquest:** hold two thirds (rounded up) of all towns and cities that other players founded. This needs at least 2 players.
 
 | What | Points |
 |---|---|
@@ -195,8 +204,8 @@ You can only use land inside your border, which has your color. Borders grow wit
 Until every player has placed their first town and roads, the whole main island is in plain sight. After that, a light, darker fog lies over it and its coast.
 
 - **You still see** the land itself: forest, hills, rivers, mountains and the shore.
-- **Hidden** are the towns, workshops, fields, roads, borders, people and ships of others, and the weather there.
-- **Everybody always sees** the points, the number of workers, the longest road, pirates and tornados.
+- **Hidden** are the towns, workshops, fields, roads, borders, people and ships of others, the weather there, and also pirates, tornados and merchant ships, even one that heads for your own harbor.
+- **Everybody always sees** the points, the number of workers and the longest road. A tornado that your own lighthouse warns about shows too.
 
 | What clears the fog | How far | How long |
 |---|---|---|
@@ -213,6 +222,13 @@ Until every player has placed their first town and roads, the whole main island 
 - **Roads through the fog:** you can build them, also up to a rival's town. If something hidden is in the way, the road ends in front of it, and you only pay for what was built.
 - **Other buildings:** towns, workshops, harbors and lighthouses can't stand too close to something hidden. The game then tells you so. Send a rider to look.
 - The lens **Kingdoms** only shows the borders you see now.
+
+**Messages:** what happens in a place you can't see now isn't reported, such as bad weather or a sunken ship of somebody else. When you share one computer, you must still see the place when your turn begins. You are always told:
+
+- whatever happens to your own towns, people, ships and boats
+- that a merchant ship is on its way to your harbor, that it has landed, that it is frozen in, or that it turned around before winter
+- warnings of your own lighthouses
+- about the seasons
 
 Unexplored sea and other islands are different: what you have explored there stays in sight.
 
@@ -406,8 +422,8 @@ Your **capital** is the first town you founded. If you lose it, your oldest town
 | Bread | 1 feeds 5 workers |
 | Cheese or smoked fish | 1 feeds 10 workers |
 | Pottery, in cities | 1 for every 5 workers |
-| Firewood in winter, where snow lies | 0.4 for every worker |
-| Firewood in winter, below the snow | 0.2 for every worker |
+| Firewood in winter, where snow lies | 0.4 for every worker, rounded up to the next half for the town |
+| Firewood in winter, below the snow | 0.2 for every worker, rounded up to the next half for the town |
 
 - **At least half of the people must be fed with bread.** Cheese and smoked fish can only feed the other half.
 - You set with sliders how much each town may take per turn: up to 3 of each good and up to 5 firewood, in steps of a half.
@@ -512,7 +528,13 @@ Every continent has its own storage. Between continents, goods travel only by sh
 | 2 raw goods | 3 raw goods or 2 refined goods |
 | 2 refined goods | 6 raw goods or 3 refined goods |
 
-- In winter no merchants come. Tornados can sink them, and high waves hold them up.
+- Tornados can sink them, and high waves hold them up.
+
+**In winter:**
+
+- No merchant lands in winter, and none sets out in the last 3 rounds of fall. If one is late because of high waves and winter begins, it turns around, and you are told.
+- A merchant in your harbor stays while the water at the end of the jetty is frozen, and you can still trade with it, up to the usual 3 times. Most harbors freeze in the first round of winter, a few only in the second.
+- Its stay doesn't count down in the ice, so it leaves in the second round of spring at the earliest.
 
 ## 20. Fights and pirates
 
@@ -560,7 +582,18 @@ This is the share of the usual harvest. The temperature changes a little from ga
 
 ### Firewood
 
-In winter everybody needs firewood, see [section 14](#14-happiness). People take nothing before winter, so you can store it. One full year needs 6 turns of firewood. For example, a town with 6 workers in the snow needs 2.4 per turn, so about 15 for the winter.
+In winter everybody needs firewood, see [section 14](#14-happiness). People take nothing before winter, so you can store it. A winter needs firewood in 6 turns.
+
+A town takes firewood in whole and half pieces, so what its workers need is rounded up:
+
+| Workers in the town | Per turn, below the snow | Whole winter | Per turn, in the snow | Whole winter |
+|---|---|---|---|---|
+| 2 | 0.5 | 3 | 1 | 6 |
+| 4 | 1 | 6 | 2 | 12 |
+| 6 | 1.5 | 9 | 2.5 | 15 |
+| 8 | 2 | 12 | 3.5 | 21 |
+| 10 | 2 | 12 | 4 | 24 |
+| 12 | 2.5 | 15 | 5 | 30 |
 
 ### Ice
 

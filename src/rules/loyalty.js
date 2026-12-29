@@ -48,6 +48,8 @@ export const wants = (t) => [...Object.keys(FEEDS), ...(t.kind === 'city' ? Obje
 export const inSnow = (game, t) => snowLine(game.map) <= game.map.high[t.cell];
 /** Firewood that a town needs per turn in winter. */
 export const burns = (game, t) => tenth(game.residents(t) * FIREWOOD[inSnow(game, t) ? 'snow' : 'mild']);
+/** What it really takes from the store for that: whole and half pieces. */
+export const burnsPieces = (game, t) => Math.ceil(burns(game, t) / GIFT_STEP - 1e-9) * GIFT_STEP;
 /** Rounds until player p gets goods for the people the next time. now: it is happening right now */
 const ahead = (game, p, now) => (!now && p <= game.s.current ? 1 : 0);
 /** Do people need firewood when player p gives them something the next time? */
@@ -56,7 +58,7 @@ export function freezing(game, p, now = false) { const k = ahead(game, p, now); 
 export function winterWood(game, p) {
   const k = ahead(game, p), day = (dayOf(game.s) + k) % YEAR, first = WINTER * SEASON_ROUNDS; let wait = Math.max(0, first - day), turns = day >= first ? YEAR - day : SEASON_ROUNDS;
   if (game.s.round + k + wait < game.s.firewoodFrom) { wait = YEAR - day + first; turns = SEASON_ROUNDS; }
-  const out = new Map(); for (const t of game.settlementsOf(p)) { const at = game.store(t.island), x = out.get(at) ?? { island: at, need: 0, have: game.stock(p, t.island).firewood, turn: 0, turns, wait }; x.turn = tenth(x.turn + burns(game, t)); x.need = tenth(x.turn * turns); out.set(at, x); }
+  const out = new Map(); for (const t of game.settlementsOf(p)) { const at = game.store(t.island), x = out.get(at) ?? { island: at, need: 0, have: game.stock(p, t.island).firewood, turn: 0, turns, wait }; x.turn += burnsPieces(game, t); x.need = tenth(x.turn * turns); out.set(at, x); }
   return [...out.values()];
 }
 /** How warm a town is with these goods: { good, want, given, n: happiness from it, snow: is it one of those in the snow }. want 0 = nobody needs any now. */
@@ -84,7 +86,7 @@ function eat(game, t, offer, wanted, now) {
  *  extra: goods that are still added to a store. tries: { town: other gift } to look ahead. now: they get it right now, not at the start of the next turn. */
 export function giftPlan(game, p, extra = {}, tries = {}, now = false) {
   const left = {}; return game.settlementsOf(p).map((t) => {
-    const at = game.store(t.island), st = (left[at] ??= Object.fromEntries(RESOURCES.map((r) => [r, game.stock(p, t.island)[r] + (extra[at]?.[r] ?? 0)]))), wanted = { ...(tries[t.id] ?? t.gift) }, offer = {}; wanted.firewood = freezing(game, p, now) ? Math.min(wanted.firewood ?? 0, Math.ceil(burns(game, t) / GIFT_STEP - 1e-9) * GIFT_STEP) : 0; // (nobody asks for more than they burn)
+    const at = game.store(t.island), st = (left[at] ??= Object.fromEntries(RESOURCES.map((r) => [r, game.stock(p, t.island)[r] + (extra[at]?.[r] ?? 0)]))), wanted = { ...(tries[t.id] ?? t.gift) }, offer = {}; wanted.firewood = freezing(game, p, now) ? Math.min(wanted.firewood ?? 0, burnsPieces(game, t)) : 0; // (nobody asks for more than they burn)
     for (const r of wants(t)) { const n = Math.max(0, Math.min(wanted[r] ?? 0, st[r])); if (n) offer[r] = n; }
     const { goods, missing } = eat(game, t, offer, wanted, now); for (const r in goods) st[r] -= goods[r]; return { town: t.id, wanted: { ...wanted }, offer, goods, missing, short: missing.length > 0, island: at };
   });
