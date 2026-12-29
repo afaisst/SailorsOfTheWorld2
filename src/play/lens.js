@@ -1,6 +1,6 @@
 // The lenses: colored overlays that explain the land. Each one gives the color of every cell and a legend.
 // A new lens only needs another entry in LENSES: { name, cells(game) -> { cells, colors }, legend(game) -> html }.
-import { RAW, YIELD, FERTILE_YIELD, FIELD_SHARE, YOUNG } from '../rules/constants.js';
+import { RAW, YIELD, FERTILE_YIELD, FIELD_SHARE, YOUNG, CLEARING } from '../rules/constants.js';
 import { NOBODY } from '../rules/borders.js';
 import { roadAllowed } from '../map/path.js';
 import { MOUNTAINS, islandName } from '../map/mapData.js';
@@ -34,21 +34,21 @@ const HEIGHTS = ['#f7e37a', '#f4a22f', '#e0561c', '#c5251a'];
 export const createLenses = ({ colors, names, good, label, shown = () => true, slopes, heights, snowFree, storeName }) => ({
   kingdoms: {
     name: 'Kingdoms',
-    cells: (game) => ({ cells: Uint8Array.from(game.owner, (o, i) => (o === NOBODY || !game.seen[i] ? 0 : o + 1)), colors }),
+    cells(game) { const sight = game.sight(); return { cells: Uint8Array.from(game.owner, (o, i) => (o === NOBODY || !sight[i] ? 0 : o + 1)), colors }; },
     legend(game) {
-      const n = game.s.players.map(() => 0); let land = 0;
-      game.owner.forEach((o, i) => { if (game.map.terrain[i] && game.seen[i]) land++; if (o !== NOBODY && game.map.terrain[i] && game.seen[i]) n[o]++; });
-      return n.map((k, p) => `<div>${swatch(colors[p])}<span>${names[p]}</span><b>${Math.round(100 * k / land)}%</b></div>`).join('') + '<small>Share of the known land</small>';
+      const n = game.s.players.map(() => 0), sight = game.sight(); let land = 0;
+      game.owner.forEach((o, i) => { if (game.map.terrain[i] && game.seen[i]) land++; if (o !== NOBODY && game.map.terrain[i] && sight[i]) n[o]++; });
+      return n.map((k, p) => `<div>${swatch(colors[p])}<span>${names[p]}</span><b>${Math.round(100 * k / land)}%</b></div>`).join('') + '<small>Share of the known land, as far as you see it now</small>';
     },
   },
   yields: {
     name: 'Yields',
     cells(game) {
-      const { map } = game, struck = game.struckCells(), cells = new Uint8Array(map.grid.count);
-      for (let i = 0; i < cells.length; i++) if (map.terrain[i] && game.seen[i] && !struck.has(i) && !game.groundBlocker(i) && !game.cleared(i)) cells[i] = 1 + 2 * RAW.indexOf(game.goodAt(i)) + (map.fertility[i] ? 1 : 0);
-      for (const [c, b] of game.burntCells()) if (b.grown < YOUNG) cells[c] = 0; // (burnt)
-      for (const [c, t] of Object.entries(game.s.trees)) if (!t.wood) cells[c] = 0; // (cut down, still growing back)
-      const at = 1 + 2 * RAW.indexOf('fish'); for (let i = 0; i < cells.length; i++) if (!map.terrain[i] && game.seen[i] && !struck.has(i)) { if (map.fish?.[i]) cells[i] = at + 1; else if (game.owner[i] !== NOBODY) cells[i] = at; } // rich waters everywhere, others where somebody may fish
+      const { map } = game, sight = game.sight(), struck = new Set([...game.struckCells()].filter((c) => sight[c])), towns = game.s.settlements.filter((t) => game.sees(t)), cleared = (i) => game.goodAt(i) === 'wood' && towns.some((t) => map.grid.distance(t.cell, i) < CLEARING), cells = new Uint8Array(map.grid.count);
+      for (let i = 0; i < cells.length; i++) if (map.terrain[i] && game.seen[i] && !struck.has(i) && !game.groundBlocker(i) && !cleared(i)) cells[i] = 1 + 2 * RAW.indexOf(game.goodAt(i)) + (map.fertility[i] ? 1 : 0);
+      for (const [c, b] of game.burntCells()) if (b.grown < YOUNG && sight[c]) cells[c] = 0; // (burnt)
+      for (const [c, t] of Object.entries(game.s.trees)) if (!t.wood && sight[c]) cells[c] = 0; // (cut down, still growing back)
+      const at = 1 + 2 * RAW.indexOf('fish'); for (let i = 0; i < cells.length; i++) if (!map.terrain[i] && game.seen[i] && !struck.has(i)) { if (map.fish?.[i]) cells[i] = at + 1; else if (game.owner[i] !== NOBODY && sight[i]) cells[i] = at; } // rich waters everywhere, others where somebody may fish
       for (let i = 0; i < cells.length; i++) if (cells[i] && !shown(RAW[(cells[i] - 1) >> 1])) cells[i] = 0; // (yields the player has unticked)
       return { cells, colors: RAW.flatMap((r) => GOODS[r]) };
     },

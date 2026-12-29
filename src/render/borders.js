@@ -72,11 +72,11 @@ export function createBorders(map, R) {
   }
   return {
     group,
-    /** True if the owners have changed. After that call lay(). */
-    set(next, tint) {
+    /** True if the owners have changed. After that call lay(). open(cell): only there new land lights up. */
+    set(next, tint, open = () => true) {
       if (tint) { colors = tint; const now = [...tint].join(); if (now !== painted) { painted = now; if (marks.length) draw(); } } // (new colors reach the marks that already stand)
       if (!next) { const had = lines.length > 0; owner = null; lines = []; going = []; flash([]); return had; }
-      if (owner && owner.length === next.length && owner.every((v, i) => v === next[i])) return false; const before = owner, slots = lines.flatMap((l) => l.at.map(([x, z]) => ({ player: l.player, x, z }))); owner = Uint8Array.from(next); lines = []; if (before) { moved = true; flash([...owner.keys()].filter((i) => owner[i] !== before[i] && owner[i] < 4)); }
+      if (owner && owner.length === next.length && owner.every((v, i) => v === next[i])) return false; const before = owner, slots = lines.flatMap((l) => l.at.map(([x, z]) => ({ player: l.player, x, z }))); owner = Uint8Array.from(next); lines = []; if (before) { moved = true; flash([...owner.keys()].filter((i) => owner[i] !== before[i] && owner[i] < 4 && open(i))); }
       for (let p = 0; p < 4; p++) { const a = Float32Array.from(owner, (v) => (v === p ? 1 : 0)); if (!a.includes(1)) continue; const f = blur(a, grid.cols, grid.rows, 1, 2); for (const l of outlines(grid, f)) lines.push({ player: p, f, ...l, ...spread(l, slots.filter((s) => s.player === p)) }); }
       return true;
     },

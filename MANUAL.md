@@ -83,7 +83,7 @@ Open it with **Menu** at the top right, or with Esc when nothing is selected. If
 One computer is the **host**. It runs the game with `start.command` (Mac or Linux) and shows the address that the others open in their browser. The website can't be the host.
 
 - **Setting up:** 2 to 4 players. Everybody picks their own name and color. Only the host chooses the map and the rules, removes players and starts the game.
-- **What you see:** your own kingdom, all the time. Your goods, messages and explored land are only shown to you. You can look around while others play, and you see their moves where you know the land.
+- **What you see:** your own kingdom, all the time. Your goods, messages and explored land are only shown to you. You can look around while others play, and you see their moves where nothing hides them (see [Light fog on the main island](#light-fog-on-the-main-island)).
 - **Away:** whoever has no connection for about **6 seconds** counts as away. If it is their turn, the host can press **Play for** and their name. If the host is away too, another player can do it.
 - **Coming back:** open the address again and press **That's me** beside your name.
 - **Menu:** Graphics, **Leave the game** (the others can go on, and you can come back) and, for the host, **End the game** for everybody.
@@ -96,7 +96,7 @@ One computer is the **host**. It runs the game with `start.command` (Mac or Linu
 2. Each player builds **2 free roads**, each up to 8 squares long.
 3. Everybody gets the starting goods: **5 bread, 4 wood and 1 brick**, and 1 raw good for every kind of land inside the border of the town.
 
-The main island is known to everybody. The rest of the world lies in the fog, and every player explores it on their own.
+The land of the main island is known to everybody. Once all first towns and roads stand, a [light fog](#light-fog-on-the-main-island) hides what others do there. The rest of the world is unexplored, and every player explores it on their own.
 
 ## 3. Winning
 
@@ -132,7 +132,7 @@ At the **start of your turn**, this happens by itself, in this order:
 
 Once per **round**, before the first player's turn: loyalty pushes borders, the season moves on, and tornados, merchant ships and pirates move.
 
-Then you build, trade, move and manage your workers in any order, as often as you can pay for it. You can undo everything until you end your turn, except fights and moves that explored something new.
+Then you build, trade, move and manage your workers in any order, as often as you can pay for it. You can undo everything until you end your turn, except fights, moves that explored something new or lifted the light fog, and building that brought something of a rival to light.
 
 ## 5. Goods
 
@@ -189,6 +189,32 @@ You can only use land inside your border, which has your color. Borders grow wit
 - **Building ground:** towns, homes and workshops need gentle ground. Mines stand only at the foot of the mountains. Roads can cross hills and gentle mountains, but not cliffs or very steep slopes. The lens **Slope** shows where nothing can be built.
 - **Rivers:** only roads can cross them, with a bridge.
 - **Forest near towns:** trees within about 3 squares of a settlement are cut down and give no wood.
+
+### Light fog on the main island
+
+Until every player has placed their first town and roads, the whole main island is in plain sight. After that, a light, darker fog lies over it and its coast.
+
+- **You still see** the land itself: forest, hills, rivers, mountains and the shore.
+- **Hidden** are the towns, workshops, fields, roads, borders, people and ships of others, and the weather there.
+- **Everybody always sees** the points, the number of workers, the longest road, pirates and tornados.
+
+| What clears the fog | How far | How long |
+|---|---|---|
+| Your own land | 1 square past the border | always |
+| Your own roads | 1 square on each side | always |
+| Riders and traveling workers | about 5 squares | as long as they are there |
+| The way your riders took | about 5 squares | until your next turn begins |
+| Ships, and the way they took | about 18 squares on water, 5 on land | the ship as long as it is there, its way until your next turn begins |
+| Finished harbors | about 18 squares on water, 5 on land | always |
+| Finished lighthouses | 64 squares on water, 5 on land | always |
+
+- Then the fog closes again. A rider who stays keeps their surroundings clear.
+- A rival's town shows as soon as any part of it is in sight.
+- **Roads through the fog:** you can build them, also up to a rival's town. If something hidden is in the way, the road ends in front of it, and you only pay for what was built.
+- **Other buildings:** towns, workshops, harbors and lighthouses can't stand too close to something hidden. The game then tells you so. Send a rider to look.
+- The lens **Kingdoms** only shows the borders you see now.
+
+Unexplored sea and other islands are different: what you have explored there stays in sight.
 
 ## 8. Workers, homes and workshops
 
@@ -420,7 +446,7 @@ In your own turn, riders and ships use the lower happiness of the start of the t
 
 ## 16. Riders
 
-Riders can go to any place on land, also into the fog, and explore about 5 squares around them. They set off at once. What is left of a longer way goes on at the start of your next turns, until you cancel it.
+Riders can go to any place on land, also into the fog, and explore about 5 squares around them. They set off at once. What is left of a longer way goes on at the start of your next turns, until you cancel it. On the main island they also lift the [light fog](#light-fog-on-the-main-island), so you can use them to look at what your rivals do.
 
 ### Turning a town
 
@@ -470,7 +496,7 @@ Every continent has its own storage. Between continents, goods travel only by sh
 ## 18. Lighthouses
 
 - A lighthouse stands on a beach at the end of a road, or on a cliff with a road within about 2 squares.
-- Once finished, it clears the fog within **64 squares**.
+- Once finished, it explores everything within **64 squares**. In the [light fog](#light-fog-on-the-main-island) of the main island, it mostly clears the water.
 - It warns you **one turn ahead** of high waves and tornados within **32 squares**. Without it, you don't see where a tornado goes next.
 
 ## 19. Merchant ships

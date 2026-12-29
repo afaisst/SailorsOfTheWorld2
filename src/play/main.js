@@ -55,21 +55,21 @@ const sumOf = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 const roundsLeft = (w) => Math.ceil(w.turnsLeft / game.s.players.length);
 /** What a merchant offers, in one line. */
 const offer = (m) => `${m.gives.n}${good(m.gives.res)} for ${m.wants.map((w) => `${w.n}${good(w.res)}`).join(' or ')}`;
-const merchantNear = (cell) => game.s.merchants.filter((m) => game.seen[m.cell] && game.map.grid.distance(m.cell, cell) < 0.25).sort((a, b) => game.map.grid.distance(a.cell, cell) - game.map.grid.distance(b.cell, cell))[0] ?? null;
+const merchantNear = (cell) => game.merchantsSeen().filter((m) => game.map.grid.distance(m.cell, cell) < 0.25).sort((a, b) => game.map.grid.distance(a.cell, cell) - game.map.grid.distance(b.cell, cell))[0] ?? null;
 /** Rounds until it lands, or how long it stays. */
 function merchantPlan(m) { const g = game.map.grid; let l = 0, at = m.cell; for (const c of m.way) { l += g.distance(at, c); at = c; } return m.stay ? `In port for ${plural(m.stay, 'more round')}` : `Lands in ${plural(Math.max(1, Math.ceil(l / SAIL - 1e-6)), 'round')}`; }
 const merchantText = (m) => `<b>Merchant ship</b> for ${NAMES[game.harbor(m.harbor).player]}'s harbor<br>${merchantPlan(m)} · offers ${offer(m)}`;
 /** What is going on in the sky above a cell, or null. */
 function skyText(cell) {
-  if (cell < 0 || !game.seen[cell]) return null; const w = game.weatherAt(cell), m = merchantNear(cell);
+  if (cell < 0 || !game.seen[cell]) return null; const sight = game.sight()[cell], w = sight ? game.weatherAt(cell) : null, m = merchantNear(cell); // (under the light fog only the land itself is known)
   if (m) return merchantText(m);
-  if (game.s.pirates.some((q) => game.map.grid.distance(q.cell, cell) < 0.25)) return PIRATE_TEXT;
+  if (game.s.pirates.some((q) => game.seen[q.cell] && game.map.grid.distance(q.cell, cell) < 0.25)) return PIRATE_TEXT;
   const omen = game.warnings(); if (omen.tornados.some((t) => game.inTornadoPath(t, cell))) return TORNADO_TEXT(true); if (game.s.tornados.some((t) => game.seen[t.cell] && game.map.grid.distance(t.cell, cell) <= TORNADO_REACH)) return TORNADO_TEXT(false);
   if (omen.waves.some((v) => v.sea.includes(cell) || v.beach.includes(cell))) return '<b>High waves are coming</b><br>Your lighthouse sees them. They get here within a round.';
   if (!w && game.map.rock?.[cell]) return '<b>Rocks</b><br>Ships and boats have to sail around them.';
-  const b = !w && game.burntCells().get(cell); if (b) return `<b>${b.grown >= YOUNG ? 'Young forest' : 'Burnt forest'}</b><br>${b.grown >= YOUNG ? 'Can be cut, but has less wood. ' : ''}Fully grown in ${plural(roundsLeft(b), 'round')}.`;
-  const cut = !w && game.seen[cell] && game.s.trees[cell]; if (cut && !cut.wood) return `<b>Cut forest</b><br>Grows back in ${plural(roundsLeft(cut), 'round')}.`;
-  const rich = !w && game.lushCells().get(cell); if (rich) return `<b>Rich soil after the flood</b><br>Brings twice as much for ${plural(Math.ceil(rich * LUSH_ROUNDS - 1e-6), 'more round')}.`;
+  const b = !w && sight && game.burntCells().get(cell); if (b) return `<b>${b.grown >= YOUNG ? 'Young forest' : 'Burnt forest'}</b><br>${b.grown >= YOUNG ? 'Can be cut, but has less wood. ' : ''}Fully grown in ${plural(roundsLeft(b), 'round')}.`;
+  const cut = !w && sight && game.s.trees[cell]; if (cut && !cut.wood) return `<b>Cut forest</b><br>Grows back in ${plural(roundsLeft(cut), 'round')}.`;
+  const rich = !w && sight && game.lushCells().get(cell); if (rich) return `<b>Rich soil after the flood</b><br>Brings twice as much for ${plural(Math.ceil(rich * LUSH_ROUNDS - 1e-6), 'more round')}.`;
   if (!w && game.frozen(cell)) return '<b>Ice</b><br>Workers, riders and carts can cross it until it melts. Ships in it are stuck.';
   if (!w && game.map.river?.[cell]) return game.winter ? '<b>Frozen river</b><br>Everybody can cross it until spring.' : '<b>River</b><br>Only roads can cross it, with a bridge. Workers wade through slowly.';
   return w && `<b>${WEATHER_TEXT[w.kind][1]}</b> · ${plural(roundsLeft(w), 'round')} left<br>${WEATHER_TEXT[w.kind][2]}`;
@@ -101,6 +101,7 @@ function dress() {
   const all = Object.values(PALETTE); COLORS.length = NAMES.length = 0;
   game.s.players.forEach((p, i) => { NAMES.push(p.name); COLORS.push(p.color ?? all[i]); });
 }
+const FOG_NEWS = 'A light fog now lies over the main island. You know the land, but you only see what others do near your own land, your roads, your riders and your ships. Send riders to look.';
 let ready = null; // a world that was made, but not shown yet: { key, made }
 const worldKey = () => JSON.stringify([seed, kind, isles, water, great, upland, mountains, attempt, islands, rivers, cliffs, rocks]);
 function makeWorld() {
@@ -214,7 +215,7 @@ const showSaves = async () => { if (netSaves) { $('saved').hidden = !netSaves.le
 $('saved').onclick = () => (netSaves ? openNetSaves() : openWindow(saves, (x) => openSaved(x.id), showSaves)); showSaves();
 { let id = null; try { id = sessionStorage.getItem(OPEN); sessionStorage.removeItem(OPEN); } catch { /* nothing to open */ } if (id) setTimeout(() => openSaved(id)); } // (once the whole file has run)
 function setWorld(s) { gameId = s.game ?? null; seed = s.seed; islands = s.islands ?? 1; rivers = s.rivers ?? false; cliffs = s.cliffs ?? false; rocks = s.rocks ?? false; kind = (s.state ?? s).kind ?? null; isles = s.isles ?? 0.5; water = s.water ?? 0.5; great = s.great ?? false; upland = s.upland ?? false; mountains = s.mountains ?? null; attempt = s.attempt ?? null; }
-function resume(s, then) { setWorld(s); stopDraft(); busyMenu(() => { try { show(null, s.state); } catch (error) { return cantOpen(error); } views = s.views ?? []; news = s.news ?? []; told = s.told ?? []; if (s.state.firewoodFrom == null) for (const p of NAMES.keys()) tell(p, 'cold', `New: your people need firewood in winter, and firewood makers turn wood into it. ${game.s.firewoodFrom > game.s.round ? 'This winter they still do without' : 'Every town has a slider for it'}.`); then?.(); cover(s.notes); }); }
+function resume(s, then) { setWorld(s); stopDraft(); busyMenu(() => { try { show(null, s.state); } catch (error) { return cantOpen(error); } views = s.views ?? []; news = s.news ?? []; told = s.told ?? []; if (s.state.firewoodFrom == null) for (const p of NAMES.keys()) tell(p, 'cold', `New: your people need firewood in winter, and firewood makers turn wood into it. ${game.s.firewoodFrom > game.s.round ? 'This winter they still do without' : 'Every town has a slider for it'}.`); if (s.state.scouted == null && game.s.phase === 'main') for (const p of NAMES.keys()) tell(p, 'scout', FOG_NEWS); then?.(); cover(s.notes); }); }
 /** Making the world takes some seconds: say so on the button first. */
 function busyMenu(go) { const b = document.querySelector('#menu .go'), all = [b, $('resume'), $('saved')], text = b.textContent; b.textContent = 'Making the world …'; for (const x of all) x.disabled = true; setTimeout(() => { try { go(); } finally { b.textContent = text; for (const x of all) x.disabled = false; } }, 60); }
 document.querySelector('#menu form').onsubmit = async (e) => {
@@ -277,9 +278,9 @@ async function showNet(st, ev) {
   } else readNews();
   netChanged();
 }
-/** What somebody else did, or the change of turns: journeys, fights, ships that sink. Only what lies on explored land and sea is shown. */
+/** What somebody else did, or the change of turns: journeys, fights, ships that sink. Only what the player sees is shown. */
 async function showEvent(x) {
-  const seen = game.seen, p = game.s.current, sight = (moves) => moves.map((m) => { const end = game[m.id && game.ship(m.id) ? 'ship' : 'rider'](m.id) ?? game.worker(m.id); if (end?.player === p) return m; const k = m.cells.findIndex((c) => !seen[c]); return k < 0 ? m : { ...m, cells: m.cells.slice(0, k) }; }).filter((m) => m.cells.length > 1);
+  const seen = game.sight(), p = game.s.current, sight = (moves) => moves.map((m) => { const end = game[m.id && game.ship(m.id) ? 'ship' : 'rider'](m.id) ?? game.worker(m.id); if (end?.player === p) return m; const k = m.cells.findIndex((c) => !seen[c]); return k < 0 ? m : { ...m, cells: seen[m.cells.at(-1)] ? m.cells.slice(m.cells.findLastIndex((c) => !seen[c]) + 1) : m.cells.slice(0, k) }; }).filter((m) => m.cells.length > 1);
   busy = true; lock(true);
   try {
     if (x.k === 'move') view.playMoves(sight(x.moves));
@@ -333,8 +334,8 @@ const SITES = {
   harbor: { name: 'Harbor', text: (b) => HARBOR_TEXT[b], blocker: (c) => game.harborBlocker(c), plan: (c) => game.harborPlan(c), build: (c) => game.buildHarbor(c), can: () => game.canHarbor(undefined, island), none: 'No place for a harbor. It needs a flat shore inside your borders.' },
   lighthouse: { name: 'Lighthouse', text: (b) => LIGHT_TEXT[b] ?? HARBOR_TEXT[b], blocker: (c) => game.lighthouseBlocker(c), plan: (c) => game.lighthousePlan(c), build: (c) => game.buildLighthouse(c), can: () => game.canLighthouse(undefined, island), none: 'No place for a lighthouse. It needs a shore inside your borders.' },
 };
-/** Where a rider can turn somebody: the known towns of rivals and the workshops of their workers. */
-const rivals = () => new Set([...game.s.workers.filter((w) => w.working), ...game.s.settlements].filter((w) => w.player !== game.s.current && game.seen[w.cell]).map((w) => w.cell));
+/** Where a rider can turn somebody: the towns in sight of rivals and the workshops of their workers. */
+const rivals = () => new Set([...game.s.workers.filter((w) => w.working), ...game.s.settlements].filter((w) => w.player !== game.s.current && game.sees(w)).map((w) => w.cell));
 function findSpots() {
   if (tool === 'pave') return new Set(game.roadsOf(game.s.current).flatMap((r) => r.cells));
   if (SITES[tool]) return new Set([...cells()].filter((i) => { const b = SITES[tool].blocker(i); return !b || b === 'road'; }));
@@ -411,7 +412,7 @@ function areaPlan(w, cell) {
   const struck = game.struckCells(), standing = game.standing(struck), burnt = game.burntCells(), blocker = game.areaBlocker(w.id, cell, standing); if (cell < 0) return { cell, blocker, res: 'wood' };
   return { cell, blocker, res: 'wood', brings: game.cutRate(w.cell, cell, w.player, standing), wood: game.woodIn(cell, w.player, standing), full: game.woodCells(cell, w.player).filter((c) => standing(c) > 0 || game.s.trees[c] || struck.has(c) || burnt.has(c)).reduce((n, c) => n + game.woodFull(c), 0) };
 }
-const CIRCLE = WOOD_CIRCLE + 0.05, AREA_TEXT = { far: 'Too far away', none: 'No wood of yours stands here', land: 'Boats fish at sea', fog: 'Nobody knows what is there', rival: 'These waters belong to a rival', boat: 'Too close to another boat', ice: 'Ice keeps the boat out of there' };
+const CIRCLE = WOOD_CIRCLE + 0.05, AREA_TEXT = { hidden: 'Something hidden in the fog is too close. Send a rider to look', far: 'Too far away', none: 'No wood of yours stands here', land: 'Boats fish at sea', fog: 'Nobody knows what is there', rival: 'These waters belong to a rival', boat: 'Too close to another boat', ice: 'Ice keeps the boat out of there' };
 const areaOf = (w) => (w.trade === 'fish' ? w.ground : w.area);
 const areaText = (plan) => (plan.blocker ? AREA_TEXT[plan.blocker] : `${parts(plan.brings)}${good(plan.res)} per turn · ${Math.round(plan.wood)} of ${Math.round(plan.full)} ${plan.res === 'fish' ? 'fish left' : 'wood standing'}${plan.res === 'fish' && inDanger(plan.cell, game.s.current) ? `<br><span class="lack">${inDanger(plan.cell, game.s.current)} coming there!</span>` : ''}`);
 function showArea(cell) { const w = game.worker(tool.area), plan = areaPlan(w, cell); pieces.circle(cell < 0 ? null : { cell, r: CIRCLE, ok: !plan.blocker, player: w.player }); return plan; }
@@ -441,11 +442,12 @@ function roadPlan(cell) {
   else k = Math.min(way.cells.length, most * ROAD_PACK + game.player.voucher + 1);
   return k > 1 ? game.roadTo(way.cells[k - 1]) ?? way : way;
 }
-const SHOP_TEXT = { river: 'Only roads can cross a river.', steep: 'Too steep for a workshop.', foot: 'Mines can only be built at the foot of the mountains.', border: 'Outside your borders.', cleared: 'The forest here was cut down for the town.', settlement: 'Too close to a town, which needs room to grow.', road: 'A road is in the way.', house: 'Too close to another workshop.', field: 'A field is in the way.', roadless: 'Workshops need one of your roads right beside them.', shore: 'Fishing houses need a flat beach with open water in front.', waters: 'No free fishing ground here. Boats fish in the waters around your harbor, away from each other.' };
-const HARBOR_TEXT = { fog: 'Unexplored', cliff: 'The cliff is too high for a harbor. Harbors need a beach', shore: 'Harbors need a flat beach with open water in front', border: 'Outside your borders', 'rival land': 'This land belongs to a rival', 'rival waters': 'These waters belong to a rival', settlement: 'Too close to a town', harbor: 'Too close to another harbor', house: 'A workshop is in the way', field: 'A field is in the way', road: 'No road can get here', crossing: 'A road already runs through here; a harbor stands where a road ends' };
+const SHOP_TEXT = { hidden: 'Something hidden in the fog is too close. Send a rider to look.', river: 'Only roads can cross a river.', steep: 'Too steep for a workshop.', foot: 'Mines can only be built at the foot of the mountains.', border: 'Outside your borders.', cleared: 'The forest here was cut down for the town.', settlement: 'Too close to a town, which needs room to grow.', road: 'A road is in the way.', house: 'Too close to another workshop.', field: 'A field is in the way.', roadless: 'Workshops need one of your roads right beside them.', shore: 'Fishing houses need a flat beach with open water in front.', waters: 'No free fishing ground here. Boats fish in the waters around your harbor, away from each other.' };
+const HARBOR_TEXT = { hidden: 'Something hidden in the fog is too close. Send a rider to look', fog: 'Unexplored', cliff: 'The cliff is too high for a harbor. Harbors need a beach', shore: 'Harbors need a flat beach with open water in front', border: 'Outside your borders', 'rival land': 'This land belongs to a rival', 'rival waters': 'These waters belong to a rival', settlement: 'Too close to a town', harbor: 'Too close to another harbor', house: 'A workshop is in the way', field: 'A field is in the way', road: 'No road can get here', crossing: 'A road already runs through here; a harbor stands where a road ends' };
 const LIGHT_TEXT = { shore: 'Lighthouses stand right at the sea, on a beach or a cliff', house: 'Another building is in the way', crossing: 'A road already runs through here; a lighthouse stands where a road ends' };
+const HIDDEN = 'Something hidden in the fog is too close. Send a rider to look', STOPPED = 'Something was hidden in the fog on the way. Your road ends in front of it, and you only pay for what was built.';
 const TOWN_TEXT = {
-  land: 'Too steep, or too close to mountains, a river or the shore', distance: 'Too close to another town', 'rival land': 'This land belongs to a rival', 'rival road': "A rival's road is in the way",
+  hidden: HIDDEN,  land: 'Too steep, or too close to mountains, a river or the shore', distance: 'Too close to another town', 'rival land': 'This land belongs to a rival', 'rival road': "A rival's road is in the way",
   house: 'A workshop is in the way', field: 'A field is in the way', basics: 'A starting town needs forest, hills and corn land inside its border, and flat ground for two homes', border: 'Outside your borders', road: 'No road can get here', ship: 'Bring a ship. It has to carry the goods for a town, unless this island shares goods with your towns', fog: 'Unexplored', setup: 'Start on the main island',
 };
 /** A price with the goods the player lacks in red. */
@@ -483,16 +485,16 @@ function click(cell, person) {
   if (tool === 'town') {
     const c = snap(cell, 0.2) ?? cell, plan = game.townPlan(c);
     if (plan.blocker) return toast(TOWN_TEXT[plan.blocker]);
-    const b = game.foundTown(c); if (done(b, 'You need more goods for this.')) { setTool(null); if (b.settlement) nameTown(b.settlement.id); }
+    const b = game.foundTown(c); if (done(b, 'You need more goods for this.')) { setTool(null); if (b.stopped) toast(STOPPED); if (b.settlement) nameTown(b.settlement.id); }
     return;
   }
   if (SITES[tool]) {
     const kind = tool, S = SITES[kind], c = snap(cell, 0.3) ?? cell, plan = S.plan(c); if (plan.blocker) return toast(`${S.text(plan.blocker)}.`);
-    const b = S.build(c); if (done(b, 'You need more goods for this.')) { if (b[kind]) { picked = { kind, id: b[kind].id }; toast(`The ${kind} will be finished in ${BUILD_TURNS} turns.`); } setTool(null); }
+    const b = S.build(c); if (done(b, 'You need more goods for this.')) { if (b.stopped) toast(STOPPED); if (b[kind]) { picked = { kind, id: b[kind].id }; toast(`The ${kind} will be finished in ${BUILD_TURNS} turns.`); } setTool(null); }
     return;
   }
   if (tool === 'pave') { const c = snap(cell, 0.4), x = c != null && game.pave(c); if (done(x, c == null ? 'Click one of your roads.' : ({ goods: 'You need more stone. A place closer to town costs less.', done: 'From here to town the road is already paved.', cut: 'This road leads to none of your towns.' })[game.pavePlan(c).blocker])) { toast(`Paved ${plural(x.cells.length, 'square')}. Goods and travelers are twice as fast there.`); setTool(game.canPave(undefined, island) ? 'pave' : null); } return; }
-  if (tool === 'road') { const way = roadPlan(cell); if (!way) return toast('No road can go there.'); if (done(way.ok && game.buildRoad(way.cells.at(-1)), 'You need more goods for this road.')) setTool(game.canRoad(undefined, island) ? 'road' : null); return; }
+  if (tool === 'road') { const way = roadPlan(cell); if (!way) return toast('No road can go there.'); const road = way.ok && game.buildRoad(way.cells.at(-1)); if (done(road, 'You need more goods for this road.')) { if (road.stopped) toast(STOPPED); setTool(game.canRoad(undefined, island) ? 'road' : null); } return; }
   if (tool?.worker) {
     const c = snap(cell, 0.4); if (c == null) return toast(SHOP_TEXT[game.houseBlocker(goer(cell), cell, FISH())] ?? 'Workshops go on the glowing spots beside your roads.');
     const id = goer(c), d = game.deploy(id, c, FISH());
@@ -531,8 +533,8 @@ function click(cell, person) {
   pick(cell, person);
 }
 function pick(cell, person) {
-  const known = (x) => x.player === game.s.current || game.seen[x.cell]; // (nobody finds out about a rival in the clouds)
-  person ??= ((w) => w && { type: 'worker', id: w.id })(game.s.workers.find((w) => w.working && known(w) && game.map.grid.distance(w.cell, cell) < 0.13) ?? ((f) => (f && known(f) ? f : null))(game.fieldAt(cell))); // a click on a workshop or field means its worker
+  const known = (x) => game.sees(x); // (nobody finds out about a rival in the fog)
+  person ??= ((w) => w && { type: 'worker', id: w.id })(game.s.workers.find((w) => w.working && known(w) && game.map.grid.distance(w.cell, cell) < 0.13) ?? ((f) => (f && known({ player: f.player, cell }) ? f : null))(game.fieldAt(cell))); // a click on a workshop or field means its worker
   const at = game.map.grid, town = game.s.settlements.find((t) => known(t) && (at.distance(t.cell, cell) < 0.13 || tileCells(game.map, t.cell, CORE).includes(cell) || game.works(t).some((r) => r.cells.includes(cell))));
   // people waiting in a town are listed in the town's panel
   const near = game.s.ships.filter(known).map((x) => [at.distance(x.cell, cell), x]).sort((a, b) => a[0] - b[0])[0], ship = person?.type === 'ship' ? game.ship(person.id) : near?.[0] < 0.25 ? near[1] : null;
@@ -540,7 +542,7 @@ function pick(cell, person) {
   const trader = ship ? null : (person?.type === 'merchant' ? game.merchant(person.id) : merchantNear(cell));
   const lamp = game.s.lighthouses.find((h) => known(h) && at.distance(h.cell, cell) < 0.15);
   picked = ship ? { kind: 'ship', id: ship.id } : trader ? { kind: 'merchant', id: trader.id } : lamp ? { kind: 'lighthouse', id: lamp.id } : port ? { kind: 'harbor', id: port.id } : town ? { kind: 'settlement', id: town.id } : person && person.type !== 'pirate' ? { kind: person.type, id: person.id } : null;
-  if (!picked && skyText(cell)) toast(skyText(cell), 7000);
+  if (!picked) { const text = skyText(cell) ?? (game.seen[cell] && !game.sight()[cell] ? '<b>Light fog</b><br>You know the land here, but not what others have on it. Send a rider to look, or build a road here.' : null); if (text) toast(text, 7000); }
   const place = picked?.kind === 'settlement' ? town : picked?.kind === 'harbor' ? port : picked?.kind === 'ship' ? game.dock(picked.id) : null; if (place?.player === game.s.current) island = place.island;
   refresh();
 }
@@ -548,7 +550,7 @@ function pick(cell, person) {
 const sighted = (p = game.s.current) => { const on = new Set(); game.maps[p].forEach((v, i) => { if (v && game.map.terrain[i]) on.add(game.map.island[i]); }); return on; };
 /** News wait until it is the turn of the player they are for: what happens elsewhere is nobody else's business. */
 const tell = (p, topic, text, ...cells) => { if (p != null) (news[p] ??= []).push([topic, text, cells, ...(net.on ? [Math.random().toString(36).slice(2)] : [])]); }; // topic: see TOPICS in notes.js; cells: where it happened
-const tellWho = (sees, topic, text, cells) => { for (const p of game.s.players.keys()) if (sees(game.maps[p], p)) { const at = cells.find((c) => game.maps[p][c]); tell(p, topic, text, ...(at == null ? [] : [at])); } }; // (each player is led to the first of the cells that they know)
+const tellWho = (sees, topic, text, cells) => { for (const p of game.s.players.keys()) if (sees(game.sight(p), p)) { const at = cells.find((c) => game.sight(p)[c]); tell(p, topic, text, ...(at == null ? [] : [at])); } }; // (each player is led to the first of the cells that they see)
 function readNews() { const p = game.s.current; for (const t of news[p] ?? []) if (!mailSeen.has(t[3])) { notes.add(...(Array.isArray(t) ? t.slice(0, 3) : ['news', t])); if (net.on) mailSeen.add(t[3]); } if (!net.on || (net.acting && !net.helping)) news[p] = []; } // (over WiFi news arrive at once, and stay in the game until their reader has seen them)
 /** The middle of what a player knows of an island. */
 function middleOf(i, seen = game.seen) { const { grid, island, terrain } = game.map, on = []; seen.forEach((v, c) => { if (v && terrain[c] && island[c] === i) on.push(c); }); const x = on.reduce((k, c) => k + grid.centerX(c), 0) / on.length, z = on.reduce((k, c) => k + grid.centerZ(c), 0) / on.length, far = (c) => Math.hypot(grid.centerX(c) - x, grid.centerZ(c) - z); return on.reduce((a, b) => (far(b) < far(a) ? b : a)); }
@@ -574,11 +576,11 @@ async function endTurn() {
   notes.clear(); const uncover = next === before ? null : await handOver(next);
   told[before] = [...sighted(before)]; // (what riders and ships find when they go on is news for the next turn)
   view.settle(); if (uncover) { view.setLens?.(null); pieces.grid(null); gridKey = null; pieces.draw(game, COLORS, next); minimap.draw(game, next); } // first as it was, but through the eyes of the next player
-  announce(); const e = game.endTurn(), now = game.s.current, seen = game.seen; view.setSeason?.(game.calendar); collect(e); save();
+  announce(); const e = game.endTurn(), now = game.s.current, seen = game.seen, sight = game.sight(); view.setSeason?.(game.calendar); collect(e); save();
   backToView(); // right away, so that the next player sees what happens on their land
   const moves = [...e.moves, ...e.arrivals]; // the next player's riders and ships go on, and then their workers
   document.documentElement.style.setProperty('--pc', COLORS[now]); $('hint').innerHTML = `<b>${NAMES[now]}</b>'s turn begins …`; $('picked').hidden = true; island = 0; drawGoods(now); drawScores(); drawPicked(now); uncover?.(); view.newTurn?.(); await new Promise((r) => setTimeout(r, views[now] ? 900 : 0));
-  const raids = e.raids.filter((x) => { const q = game.pirate(x.pirate); return x.player === now || (q && seen[q.cell]); }), sunk = e.sunk.filter((x) => x.player === now || seen[x.cell]);
+  const raids = e.raids.filter((x) => { const q = game.pirate(x.pirate); return x.player === now || (q && sight[q.cell]); }), sunk = e.sunk.filter((x) => x.player === now || sight[x.cell]);
   if (!setup && moves.length) { try { const walk = view.playMoves(moves, 'ship'); if (raids.length || sunk.length) await walk; } catch (err) { console.error(err); } } // everybody walks slowly while the player can already play; only a fight waits until the ships are there
   if (raids.length) { // pirates sail up to a ship and fire
     try { pieces.pirates(game); await new Promise((r) => setTimeout(r, 1800)); for (const x of raids) await view.attack?.(x.pirate, x.id); } catch (err) { console.error(err); }
@@ -607,6 +609,7 @@ function greet(quiet = game.s.phase === 'setup') {
   if (!quiet) { const o = game.warnings(), at = [...game.shipsOf(p).map((x) => x.cell), ...game.workersOf(p).filter((w) => game.atSea(w)).map((w) => w.ground)].filter((c) => inDanger(c, p)), mine = at.length > 0; if (o.waves.length) notes.add('lighthouse', `Your lighthouse warns: high waves are coming!${mine ? ' Bring your ships and boats to safety.' : ''}`, mine ? at : o.waves.flatMap((v) => [v.cell, ...v.sea].find((c) => game.seen[c]) ?? [])); else if (mine) notes.add('lighthouse', 'Your lighthouse warns: a tornado is heading for one of your ships or boats!', at); }
   if (!quiet && game.calendar.season === WINTER - 1 && game.calendar.left < FREEZE_WARNING) { const out = [...game.shipsOf(p).filter((x) => !game.dock(x.id) && !game.isDeep(x.cell)).map((x) => x.cell), ...game.workersOf(p).filter((w) => game.atSea(w) && !inLake(game.map, w.ground)).map((w) => w.ground)]; notes.add('ice', `The water near the land begins to freeze ${game.calendar.left ? `in ${game.calendar.left + 1} rounds` : 'next round'}!${out.length ? ` ${out.length === 1 ? 'One ship or boat' : `${out.length} ships and boats`} of yours would get stuck and sink in spring. Bring ships into a harbor or out to the deep sea, and ring the bell for fishing boats.` : ''}`, out); }
   if (!quiet && game.calendar.season === WINTER - 1 && [SEASON_ROUNDS - 1, 1].includes(game.calendar.left)) for (const x of game.winterWood(p)) if (x.wait <= SEASON_ROUNDS && x.have < x.need) notes.add('cold', `Winter begins in ${plural(game.calendar.left + 1, 'turn')}. Your people ${here(x.island)} will need about ${Math.ceil(x.need)}${good('firewood')} until spring, and you have ${x.have}. Firewood makers turn wood into firewood, also in winter.`);
+  if (game.s.phase === 'main' && game.s.round === 1) notes.add('scout', FOG_NEWS);
   newLands(); const news0 = news[p]; readNews(); // (what was new just now needs no reminder)
   const dry = game.workersOf(p).filter((w) => w.working && !w.paused && w.area != null && game.fullYield(w) < 0.5).map((w) => w.cell), short = dry.length; if (short) notes.add('wood', short === 1 ? 'A woodcutter finds little wood. Move the circle, or pause the work.' : `${short} woodcutters find little wood. Move their circles, or pause the work.`, dry);
   if (!quiet && game.winter) { const out = [...game.shipsOf(p).filter((x) => !game.dock(x.id)).map((x) => x.cell), ...game.workersOf(p).filter((w) => game.atSea(w)).map((w) => w.ground)].filter((c) => game.freezing(c)); if (out.length) notes.add('ice', `The ice grows: next round it reaches ${out.length === 1 ? 'one ship or boat' : `${out.length} ships and boats`} of yours. Sail ships out to the deep sea, and move the circles of fishing boats farther out.`, out); }
@@ -810,7 +813,7 @@ const seasonCard = createSeasonCard($('season'), async (k, at) => {
   if (busy || !game || !debug.checked || !net.acting || game.s.winner != null || (k === game.calendar.season && at == null)) return; picked = null; setTool(null); const c = game.setSeason(k, at); if (!c) return toast('The season can be changed once the first towns stand.'); seasonNews(c); await sinkInIce(c); view.newTurn?.(); save(); refresh(); readNews(); save();
 }, () => debug.checked && net.acting);
 /** The thaw: what is still stuck in the ice goes down. */
-async function sinkInIce(c) { const all = c.sunk.filter((x) => x.player === game.s.current || game.seen[x.cell]); if (!all.length) return; busy = true; lock(true); try { view.setSeason?.(game.calendar); await new Promise((r) => setTimeout(r, 2300)); /* first the ice goes */ await Promise.all(all.map((x) => view.sinkShip?.(x.id))); } catch (err) { console.error(err); } busy = false; lock(false); }
+async function sinkInIce(c) { const all = c.sunk.filter((x) => x.player === game.s.current || game.sight()[x.cell]); if (!all.length) return; busy = true; lock(true); try { view.setSeason?.(game.calendar); await new Promise((r) => setTimeout(r, 2300)); /* first the ice goes */ await Promise.all(all.map((x) => view.sinkShip?.(x.id))); } catch (err) { console.error(err); } busy = false; lock(false); }
 function drawScores() {
   $('scores').innerHTML = game.s.players.map((_, i) => { const t = game.stats(i); return `<div class="p ${i === turnOf() ? 'now' : ''}${net.on && !net.here(i) ? ' away' : ''}"><span class="dot" style="background:${COLORS[i]}"></span>${i === game.s.current && net.acting ? `<button type="button" class="kname" title="Rename your kingdom"><span>${NAMES[i]}</span><i>✎</i></button>` : `<span class="kname" title="${NAMES[i]}"><span>${NAMES[i]}</span></span>`}<b>${t.points}</b><small>${plural(game.workerCount(i), 'worker')}${t.islands ? ` · ${plural(t.islands, 'new island')}` : ''}${t.longest ? ' · longest road' : ''}${net.on ? (i === net.me ? ' · you' : net.here(i) ? '' : ' · away') : ''}</small></div>`; }).join('');
   { const b = $('scores').querySelector('button.kname'); if (b) b.onclick = () => { if (!busy) nameKingdom(); }; } $('scores').append(soundBox); drawGoals(); seasonCard.show(game);
@@ -958,6 +961,7 @@ function uncoverTown(t) {
   engine.rig.lookAt(goal.x + g.centerX(t.cell) - g.centerX(free), goal.z + g.centerZ(t.cell) - g.centerZ(free));
 }
 function drawPicked(p) {
+  if (picked && !tool) { const y = picked.kind === 'merchant' ? game.merchantsSeen().find((m) => m.id === picked.id) : (game.settlement(picked.id) ?? game.harbor(picked.id) ?? game.lighthouse(picked.id) ?? game.worker(picked.id) ?? game.ship(picked.id) ?? game.rider(picked.id)); if (!y || (picked.kind !== 'merchant' && !game.sees(y))) picked = null; } // (it has gone, or the fog has closed over it)
   const box = $('picked'), btns = document.createElement('div'), tools = document.createElement('div'); btns.className = 'btns'; tools.className = 'tools';
   const x = tool?.field || tool?.area ? game.worker(tool.field ?? tool.area) : tool?.worker ? game.worker(tool.worker) : picked && (picked.kind === 'settlement' ? game.settlement(picked.id) : picked.kind === 'harbor' ? game.harbor(picked.id) : picked.kind === 'lighthouse' ? game.lighthouse(picked.id) : picked.kind === 'worker' ? game.worker(picked.id) : picked.kind === 'ship' ? game.ship(picked.id) : picked.kind === 'merchant' ? game.merchant(picked.id) : game.rider(picked.id));
   const dock = !!x && !tool?.worker && !tool?.field && !tool?.area && picked.kind === 'settlement'; box.classList.toggle('dock', dock); box.classList.toggle('slim', dock && !!tool?.refinery); $('bar').hidden = dock; // a town takes the place of the building bar
@@ -1040,7 +1044,7 @@ function drawPicked(p) {
     if (mine) {
       if (town) addTurn(btns, town);
       btns.append(button('Ride to a place', game.active, () => setTool({ rider: x.id }))); if (x.target != null) btns.append(haltButton(x));
-      const marks = rivals().size, turn = button('Turn a worker or town', game.active && marks > 0, () => setTool({ rider: x.id, turn: true })); turn.title = marks ? 'Then click the workshop of a rival\'s worker, or a rival\'s town' : 'You don\'t know any workshop or town of a rival yet'; btns.append(turn);
+      const marks = rivals().size, turn = button('Turn a worker or town', game.active && marks > 0, () => setTool({ rider: x.id, turn: true })); turn.title = marks ? 'Then click the workshop of a rival\'s worker, or a rival\'s town' : 'You don\'t see any workshop or town of a rival now'; btns.append(turn);
       if (w) addWinOver(btns, x, w);
     }
   }

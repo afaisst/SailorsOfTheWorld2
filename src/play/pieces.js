@@ -1,6 +1,6 @@
 // What the game screen adds to the landscape: glowing spots, the planned road.
 import * as THREE from 'three';
-import { NOBODY } from '../rules/borders.js';
+import { seenRoad } from '../rules/sight.js';
 
 const fit = (x) => ({ ...x, health: (x.hp ?? 100) / 100 }); // ships and riders, with their health from 0 to 1
 export function createPieces(view) {
@@ -23,23 +23,22 @@ export function createPieces(view) {
   const paused = (cells) => { signs.clear(); for (const c of cells) { const o = new THREE.Sprite(sign); o.position.copy(at(c, 0.3)); o.scale.setScalar(0.13); o.renderOrder = 8; signs.add(o); } };
 
   return {
-    /** Everything that player p knows: their own things, and those of others on land and sea they have explored. */
+    /** Everything that player p sees: their own things, and those of others where no fog lies, not even the light one (rules/sight.js). */
     draw(game, colors, p = game.s.current) {
-      const { s } = game, seen = game.maps[p], known = (x) => x.player === p || !!seen[x.cell], cells = (list) => list.filter((x) => seen[x.cell]);
+      const { s } = game, seen = game.maps[p], sight = game.sight(p), known = (x) => game.sees(x, p), cells = (list) => list.filter((x) => sight[x.cell]);
       const swap = viewer !== p; viewer = p; // another player looks: their clouds are there at once
       paused([...s.workers.filter((w) => w.working && w.paused && known(w)).map((w) => w.cell), ...s.settlements.filter(known).flatMap((t) => t.refineries.filter((r) => r.paused).map((r) => r.cells[0]))]);
       view.setSeason?.(game.calendar);
-      if (swap) view.setOwners(null); // (land that the next player knows didn't change hands, so nothing lights up)
-      const hidden = game.owner.some((o, i) => o !== NOBODY && o !== p && !seen[i]);
-      view.setRoads(s.roads.map((r) => (r.player === p || r.cells.every((c) => seen[c]) ? r : { ...r, cells: r.cells.filter((c) => seen[c]) })).filter((r) => r.cells.length > 1).map((r) => ({ ...r, stone: r.cells.map((c) => !!s.stone[c]) })), colors); view.setOwners(hidden ? game.owner.map((o, i) => (o === p || seen[i] ? o : NOBODY)) : game.owner); view.setHarbors?.(s.harbors.filter(known), colors);
+      view.setSight?.(sight, swap); if (swap) view.setOwners(null); // (land that the next player knows didn't change hands, so nothing lights up)
+      view.setRoads(s.roads.flatMap((r) => seenRoad(r, p, sight)).map((r) => ({ ...r, stone: r.cells.map((c) => !!s.stone[c]) })), colors); view.setOwners(game.owner); view.setHarbors?.(s.harbors.filter(known), colors);
       const omen = game.warnings(p); view.setLighthouses?.(s.lighthouses.filter(known).map((h) => ({ ...h, warn: omen.lights.has(h.id) })), colors); dots(waves, [...new Set(omen.waves.flatMap((w) => [...w.sea.filter((_, k) => k % 5 === 0), ...w.beach]))], '#ffb347', 0.032, 0.8);
       const busy = new Set(s.players.flatMap((_, q) => game.refining(q).filter((m) => m.amount).map((m) => `${m.home},${m.slot}`)));
       view.setSettlements(s.settlements.filter(known).map((t) => ({ ...t, capital: game.capital(t.player) === t, offense: game.offense(t), defense: game.defense(t), happiness: Math.max(0, Math.min(1, 0.5 + t.happy / (t.happy < 0 ? 10 : 15))), danger: game.threats(t).find((r) => known(r))?.player ?? null, refineries: t.refineries.filter((r) => r.tiles.length).map((r) => ({ ...r, busy: busy.has(`${t.id},${r.slot}`) })) })), colors);
       view.setPeople(s.workers.filter((w) => known(w) && (w.working || w.build || w.target != null || !(game.inTown(w) || (w.town && game.inTown(w, w.town))))), s.riders.filter(known).map((r) => ({ ...fit(r), before: game.gate(r)?.id })), colors); // (who has no work stays inside the town)
-      const parched = new Set(s.weather.filter((w) => w.kind === 'drought').flatMap((w) => [...game.patch(w)])); view.setFields?.(game.fields().filter((f) => known({ player: f.player, cell: f.house })).map((f) => (parched.size && f.good === 'grain' ? { ...f, useful: f.cells.map((c, k) => f.useful?.[k] !== false && !parched.has(c)) } : f)), colors); // (corn dries up in a drought)
+      const parched = new Set(s.weather.filter((w) => w.kind === 'drought').flatMap((w) => [...game.patch(w)])); view.setFields?.(game.fields().map((f) => { if (f.player === p) return f; const on = f.cells.map((c) => !!sight[c]), part = (list) => list?.filter((_, k) => on[k]); return { ...f, cells: part(f.cells), useful: part(f.useful) }; }).filter((f) => f.cells.length).map((f) => (parched.size && f.good === 'grain' ? { ...f, useful: f.cells.map((c, k) => f.useful?.[k] !== false && !parched.has(c)) } : f)), colors); // (corn dries up in a drought)
       view.setFishing?.(game.fishing().filter((f) => (f.ice ? f.works || f.stuck : f.boat) && known({ player: f.player, cell: f.house })), colors); view.setFishStock?.(cells(game.fishStock())); view.setShips?.(s.ships.filter(known).map(fit), colors);
-      view.setMerchants?.(cells(s.merchants).map(({ id, cell, harbor, trail }) => ({ id, cell, harbor, ...(trail && { cells: trail }) }))); view.setFog?.(seen, swap);
-      view.setWeather(s.weather.filter((w) => seen[w.cell] || (w.sea ?? []).some((c) => seen[c])).map((w) => ({ id: w.id, kind: w.kind, cells: w.sea ?? game.patch(w), beach: w.beach, from: w.from, left: w.turnsLeft / w.turns }))); this.tornados(game, p); this.pirates(game, p);
+      view.setMerchants?.(game.merchantsSeen(p).map(({ id, cell, harbor, trail }) => ({ id, cell, harbor, ...(trail && { cells: trail }) }))); view.setFog?.(seen, swap);
+      view.setWeather(s.weather.filter((w) => game.weatherSeen(w, p)).map((w) => ({ id: w.id, kind: w.kind, cells: w.sea ?? game.patch(w), beach: w.beach, from: w.from, left: w.turnsLeft / w.turns }))); this.tornados(game, p); this.pirates(game, p);
       view.setBurnt?.(cells([...game.burntCells()].map(([cell, { grown }]) => ({ cell, grown }))));
       view.setForest?.(cells(game.cutForest())); view.setLush?.(cells([...game.lushCells()].map(([cell, left]) => ({ cell, left }))));
       view.setLoads(s.loads.filter((x) => known({ player: x.player, cell: x.cells[x.at] })).map((x) => ({ id: x.id, player: x.player, good: x.good, amount: x.n, cells: x.cells, from: swap ? x.at : x.from, at: x.at })), colors); // (the carts of another player stand where they are; they only roll when their turn begins)

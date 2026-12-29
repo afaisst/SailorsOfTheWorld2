@@ -61,6 +61,7 @@ On the Continent map, the points alone are enough. You can also win by taking ov
 - **Storage:** what doesn't fit into your silos spoils, so raise them in time.
 - **Seasons:** each lasts 6 rounds. In winter little grows, everybody needs firewood, and the water near the shore freezes. Bring your ships into a harbor before that.
 - **Bad weather:** fires, floods, high waves and tornados cause damage. Repairs cost half of the price.
+- **Light fog:** once everybody has their first town, you know the land of the main island, but you only see what rivals do near your own land, roads, riders and ships. Send riders to look.
 - **Rivals:** crystals and statues give your towns offense, watchtowers give them defense. With enough offense, your riders can win over whole towns.
 
 ## Controls

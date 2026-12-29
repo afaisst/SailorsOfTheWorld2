@@ -13,17 +13,18 @@ const WORK = { pasture: 'cows', mountains: 'mine', forest: 'wood' };
 export function around(game, p) {
   const { grid, terrain } = game.map, seen = game.maps[p], s = game.s, things = [], weather = [], at = (kind, cell) => things.push({ kind, x: grid.centerX(cell), z: grid.centerZ(cell) });
   for (const w of s.workers) {
+    if (!game.sees(w, p)) continue; // (nobody hears what they can't see)
     if (w.build && w.target == null) at('build', w.cell);
     else if (w.working && !w.paused && w.trade !== 'fish') { const kind = WORK[TERRAIN[terrain[w.cell]]]; if (kind && !(kind === 'cows' && game.calendar.season === 3)) at(kind, w.cell); }
   }
-  for (const t of s.settlements) at('town', t.cell);
-  for (const h of s.harbors) at(h.stage < 2 ? 'build' : 'harbor', h.cell);
-  for (const h of s.lighthouses ?? []) if (h.stage < 2) at('build', h.cell);
+  for (const t of s.settlements) if (game.sees(t, p)) at('town', t.cell);
+  for (const h of s.harbors) if (game.sees(h, p)) at(h.stage < 2 ? 'build' : 'harbor', h.cell);
+  for (const h of s.lighthouses ?? []) if (h.stage < 2 && game.sees(h, p)) at('build', h.cell);
   const spell = (kind, cells, left, more = 0) => {
     cells = cells.filter((c) => seen[c]); if (!cells.length) return; let x = 0, z = 0; for (const c of cells) { x += grid.centerX(c); z += grid.centerZ(c); } x /= cells.length; z /= cells.length;
     weather.push({ kind, x, z, r: Math.sqrt(cells.length * grid.cellArea / Math.PI) + more, left });
   };
-  for (const w of s.weather) spell(w.kind, game.patch(w), w.turnsLeft / w.turns);
+  for (const w of s.weather) if (game.weatherSeen(w, p)) spell(w.kind, game.patch(w), w.turnsLeft / w.turns);
   for (const t of s.tornados) spell('tornado', [t.cell], 1, 0.5);
   return { things, weather, seen, season: game.calendar.season, frozen: (i) => game.frozen(i) };
 }

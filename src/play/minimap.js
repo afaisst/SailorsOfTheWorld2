@@ -4,7 +4,7 @@ import { drawChart, seaColor } from '../render/chart.js';
 import { distanceTo } from '../map/fields.js';
 import { inLake } from '../rules/sea.js';
 
-const CLOUD = [226, 230, 233], CHART = 800, MARGIN = 1.5; // CHART: pixels for the whole map; MARGIN: map units of clouds around the explored part
+const CLOUD = [226, 230, 233], NIGHT = [13, 20, 38], DIM = 0.42, CHART = 800, MARGIN = 1.5; // CHART: pixels for the whole map; MARGIN: map units of clouds around the explored part
 
 export function createMinimap(canvas, engine, colors) {
   const { THREE, camera, rig } = engine, ctx = canvas.getContext('2d'), layer = () => { const c = document.createElement('canvas'); c.width = c.height = canvas.width; return c; };
@@ -24,23 +24,23 @@ export function createMinimap(canvas, engine, colors) {
     if (b < 0) return { x: x0, z: z0, w: side };
     const w = Math.min(side, (Math.max(b - a, d - c) + 1) * cell + 2 * MARGIN), place = (from, to) => Math.min(side - w, Math.max(0, ((from + to + 1) * cell - w) / 2)); return { x: x0 + place(a, b), z: z0 + place(c, d), w };
   }
-  /** Clouds over everything unexplored. Light water would give away land that nobody has seen yet, so there the sea is painted as if that land weren't there. Only redrawn when something new was explored. */
-  function clouds(seen) {
-    if (known && seen.every((v, i) => v === known[i])) return; known = seen.slice();
+  /** Clouds over everything unexplored. Light water would give away land that nobody has seen yet, so there the sea is painted as if that land weren't there. The light fog (rules/sight.js) darkens what is known but not in sight. Only redrawn when something of that has changed. */
+  function clouds(seen, sight) {
+    if (known && seen.every((v, i) => v + sight[i] === known[i])) return; known = seen.map((v, i) => v + sight[i]);
     const { cols, rows, cell } = map.grid, { terrain } = map, img = new ImageData(cols, rows), d = img.data, off = distanceTo((i) => seen[i] && terrain[i] !== 0, cols, rows);
-    for (let i = 0, k = 0; i < seen.length; i++, k += 4) { const c = !seen[i] ? CLOUD : !terrain[i] && off[i] > truth[i] + 0.5 && !inLake(map, i) ? seaColor(off[i] * cell, off[i]) : null; if (c) { d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255; } }
+    for (let i = 0, k = 0; i < seen.length; i++, k += 4) { const c = !seen[i] ? CLOUD : !terrain[i] && off[i] > truth[i] + 0.5 && !inLake(map, i) ? seaColor(off[i] * cell, off[i]) : null; const dim = seen[i] && !sight[i]; if (c) { for (let q = 0; q < 3; q++) d[k + q] = dim ? c[q] * (1 - DIM) + NIGHT[q] * DIM : c[q]; d[k + 3] = 255; } else if (dim) { d[k] = NIGHT[0]; d[k + 1] = NIGHT[1]; d[k + 2] = NIGHT[2]; d[k + 3] = 255 * DIM; } }
     fog.getContext('2d').putImageData(img, 0, 0); cut = fit(seen);
   }
   /** Explored land and all pieces that can be seen there. */
   function draw(game, who) {
-    if (!map || game.map !== map) return; const p = who ?? game.s.current, seen = game.maps[p]; clouds(seen); s.clearRect(0, 0, px, px); s.imageSmoothingEnabled = true;
+    if (!map || game.map !== map) return; const p = who ?? game.s.current, seen = game.maps[p], sight = game.sight(p); clouds(seen, sight); s.clearRect(0, 0, px, px); s.imageSmoothingEnabled = true;
     { const { x0, z0, cols, cell } = map.grid, side = cols * cell, part = (img) => s.drawImage(img, ((cut.x - x0) / side) * img.width, ((cut.z - z0) / side) * img.height, (cut.w / side) * img.width, (cut.w / side) * img.height, 0, 0, px, px); part(chart); part(fog); }
     s.lineWidth = 2; s.strokeStyle = '#fff';
     const shape = (color, draws) => { s.fillStyle = color; s.beginPath(); draws(); s.closePath(); s.stroke(); s.fill(); };
-    for (const h of game.s.harbors) if (seen[h.cell] || h.player === p) { const [x, y] = spot(h.cell); shape(colors[h.player], () => s.arc(x, y, 3.5, 0, 7)); }
-    for (const t of game.s.settlements) if (seen[t.cell] || t.player === p) { const [x, y] = spot(t.cell), r = t.kind === 'city' ? 8 : 6; shape(colors[t.player], () => s.rect(x - r, y - r, 2 * r, 2 * r)); }
-    const boat = (cell, color) => { if (!seen[cell]) return; const [x, y] = spot(cell); shape(color, () => { s.moveTo(x, y - 9); s.lineTo(x + 7, y + 6); s.lineTo(x - 7, y + 6); }); };
-    for (const m of game.s.merchants) boat(m.cell, '#fffaf0'); for (const q of game.s.pirates) boat(q.cell, '#222'); for (const x of game.s.ships) boat(x.cell, colors[x.player]);
+    for (const h of game.s.harbors) if (game.sees(h, p)) { const [x, y] = spot(h.cell); shape(colors[h.player], () => s.arc(x, y, 3.5, 0, 7)); }
+    for (const t of game.s.settlements) if (game.sees(t, p)) { const [x, y] = spot(t.cell), r = t.kind === 'city' ? 8 : 6; shape(colors[t.player], () => s.rect(x - r, y - r, 2 * r, 2 * r)); }
+    const boat = (cell, color, on = sight) => { if (!on[cell]) return; const [x, y] = spot(cell); shape(color, () => { s.moveTo(x, y - 9); s.lineTo(x + 7, y + 6); s.lineTo(x - 7, y + 6); }); };
+    for (const m of game.merchantsSeen(p)) boat(m.cell, '#fffaf0', seen); for (const q of game.s.pirates) boat(q.cell, '#222', seen); for (const x of game.s.ships) boat(x.cell, colors[x.player]);
     last = '';
   }
   /** The corners of the screen on the sea: [[x, z], …]. Rays that never come down end far out. */

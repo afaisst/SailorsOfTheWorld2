@@ -42,7 +42,7 @@ import { createSnowfall } from './snowfall.js';
 import { createBees } from './bees.js';
 import { createLamps } from './lamps.js';
 import { createAir, mistLand } from './air.js';
-import { createHaze } from './haze.js';
+import { createHaze, setShade, fadeShade } from './haze.js';
 import { createIcicles } from './icicles.js';
 
 const OVERLAY = [null, '#2f7d32', '#a5d65a', '#f2c230', '#d2691e', '#8d8d99'];
@@ -55,7 +55,7 @@ export class WorldView {
   }
   /** keep: squares of the mountains that are in use already (roads of a saved game): the ground stays as it is there. */
   show(map, relief, keep = []) {
-    if (map !== this.map) { this.sides = {}; this.roadList = []; this.seen = this.owner = this.loads = this.cartYards = this.places = this.folk = this.fleet = this.goods = this.farms = this.ports = this.boats = this.spells = this.beacons = this.raiders = this.twisters = this.traders = this.charred = this.felled = this.catches = this.rich = this.day = null; resetLens(); this.labels.show(null); } // nothing of the old world stays
+    if (map !== this.map) { this.sides = {}; this.roadList = []; this.seen = this.sight = this.owner = this.loads = this.cartYards = this.places = this.folk = this.fleet = this.goods = this.farms = this.ports = this.boats = this.spells = this.beacons = this.raiders = this.twisters = this.traders = this.charred = this.felled = this.catches = this.rich = this.day = null; resetLens(); this.labels.show(null); } // nothing of the old world stays
     this.clear(); this.map = map; this.relief = relief;
     if (LOOKS.peaks) raisePeaks(map, relief, keep); // before anything asks for heights
     seasonLand(map, relief); mistLand(map, relief); if (this.day == null) { setSeasonDay(3, true); this.seasonLight(); } /* spring until somebody says which season it is */ this.snowfall = createSnowfall(); this.bees = createBees(map, relief);
@@ -85,7 +85,7 @@ export class WorldView {
     if (this.catches) this.setFishStock(this.catches);
     if (this.rich) this.setLush(this.rich);
     if (this.twisters) this.setTornados(this.twisters);
-    if (this.seen) this.setFog(this.seen);
+    if (this.seen) this.setFog(this.seen); if (this.sight) this.setSight(this.sight, true);
     this.engine.rig.groundAt = (x, z) => Math.max(this.relief.heightAt(x, z), 0);
     this.engine.rig.levelAt = relief.up ? relief.upAt : null;
     this.engine.rig.bounds = map.grid.cols * map.grid.cell / 2; // every island can be brought to the middle
@@ -96,7 +96,7 @@ export class WorldView {
   update(dt = 0) {
     if (!this.terrain) return;
     const { rig, camera, quality } = this.engine, q = QUALITY[quality], d = rig._dist();
-    if (updateSeason(dt)) this.seasonLight(); const icy = seasonNow('ice') > 0.5; this.shoals.group.visible = this.sealife.group.visible = !icy; const f = rig.target; this.snowfall.update(f.x, f.y, f.z, d, this.engine.canvas.height); this.bees.update(d); this.lamps.update(dt, this.engine.canvas.height); this.icicles.update(dt, d); this.air.update(camera, d); this.haze.update(camera, d); this.avalanches.update(dt, camera);
+    if (updateSeason(dt)) this.seasonLight(); const icy = seasonNow('ice') > 0.5; this.shoals.group.visible = this.sealife.group.visible = !icy; const f = rig.target; this.snowfall.update(f.x, f.y, f.z, d, this.engine.canvas.height); this.bees.update(d); this.lamps.update(dt, this.engine.canvas.height); this.icicles.update(dt, d); this.air.update(camera, d); this.haze.update(camera, d); fadeShade(dt); this.avalanches.update(dt, camera);
     updateLens(dt, d); this.labels.update(dt, camera, this.engine.canvas); this.terrain.setStride(d < q.fine ? 1 : 2);
     this.plants.setDetail(camera.position, q.near); this.rocks.look(camera); this.banks.look(camera); DETAIL.quality = q.near / 6; this.terrain.look(camera); this.people.update(dt, this.engine.canvas.height); this.fog.update(dt); this.preview.update(dt, d); this.weather.update(dt, camera, d); this.tornados.update(dt); this.merchants.update(dt); this.pirates.update(dt); this.wrecks.update(dt, d); this.effects.update(); this.borders.update(d, this.weather, dt); if (!icy) this.sealife.update(dt, rig.target.x, rig.target.z, d); this.burnt.update(dt, d); this.circle.update(dt); this.lush.update(dt); this.shoals.update(dt);
     if (this.stale && this.loads) this.layLoads(); if (this.stale) { if (this.goods) this.layDeliveries(); else this.stale = false; } this.deliveries.update(dt, d); if ([this.towns.update(dt, d), this.fields.update(dt, d), this.harbors.update(dt, d), this.lighthouses.update(dt)].some(Boolean)) this.engine.redrawShadows();
@@ -166,7 +166,7 @@ export class WorldView {
   blocked() { return (this.roads?.points ?? []).map(([x, z]) => ({ x, z, r: ROAD_WIDTH / 2, road: true })).concat(this.towns.circles(), this.harbors?.circles() ?? [], this.lighthouses?.circles() ?? []); }
   /** Trees make room for roads and houses. */
   clearPlants() {
-    if (this.borders) this.borders.lay([...this.blocked(), ...this.people.circles(), ...this.fields.circles()], this.seen ? (x, z) => this.fog.open(x, z) : undefined);
+    if (this.borders) this.borders.lay([...this.blocked(), ...this.people.circles(), ...this.fields.circles()], this.sight ? (x, z) => this.inSight(x, z) : this.seen ? (x, z) => this.fog.open(x, z) : undefined);
     const points = [...(this.roads?.points ?? []), ...this.yards, ...(this.cartYards ?? []), ...(this.borders?.points() ?? [])], step = 0.068;
     for (const c of [...this.people.circles(), ...this.towns.circles(), ...this.fields.circles(), ...this.harbors.circles(), ...(this.lighthouses?.circles() ?? [])]) { const n = Math.ceil((c.r - 0.03) / step); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (a * a + b * b <= n * n + 1) points.push([c.x + a * step, c.z + b * step]); }
     const burnt = this.plants.clearNear(points, ROAD_WIDTH / 2 + 0.01, this.towns.circles().filter((c) => !c.part).map((c) => ({ ...c, r: CLEARING })), this.seen && ((x, z) => this.fog.hides(x, z)), this.burnt?.any ? (x, z) => this.burnt.has(x, z) : null); this.burnt?.plant(burnt);
@@ -262,8 +262,16 @@ export class WorldView {
    * player's turn, or undo), or with atOnce, everything changes at once. Towns, roads, people, ships, buildings, weather and signs in hidden land aren't drawn, so all lists may hold everything there is.
    */
   setFog(seen, atOnce = false) {
-    this.seen = seen; const swapped = this.fog.set(seen, atOnce); if (this.spells) this.weather.set(this.knownSpells(), swapped); if (this.farms) this.setFields(...this.farms); this.stale = true; this.showShoals(); if (this.ports) this.setHarbors(...this.ports); if (this.boats) this.setFishing(...this.boats); if (this.beacons) this.setLighthouses(...this.beacons); if (this.owner && !swapped) this.clearPlants();
+    this.seen = seen; const swapped = this.fog.set(seen, atOnce); if (this.sight) { this.veil[1] ||= !!swapped; this.shadeLand(); } if (this.spells) this.weather.set(this.knownSpells(), swapped); if (this.farms) this.setFields(...this.farms); this.stale = true; this.showShoals(); if (this.ports) this.setHarbors(...this.ports); if (this.boats) this.setFishing(...this.boats); if (this.beacons) this.setLighthouses(...this.beacons); if (this.owner && !swapped) this.clearPlants();
   }
+  /**
+   * The light fog: sight = one byte per cell, 1 = the player sees what is there right now; null = all of it. What setFog knows and this doesn't is darker. Posts and buoys only stand where it is 1; every other list must leave out what nobody should see.
+   * Call it before setOwners and setFog.
+   */
+  setSight(sight, atOnce = false) { this.sight = sight; this.veil = [sight, atOnce]; this.shadeLand(); }
+  shadeLand() { const [sight, atOnce] = this.veil; setShade(this.map.grid, sight && this.seen && Uint8Array.from(sight, (v, i) => (this.seen[i] && !v ? 1 : 0)), atOnce); }
+  /** Does the player see this place right now? */
+  inSight(x, z) { const i = this.map.grid.cellAt(x, z); return i >= 0 && !!(this.sight ?? this.seen)?.[i]; }
   /** Move the view to a cell; zoom: 0 = closest, 1 = everything. */
   lookAt(cell, zoom = null) { const { rig } = this.engine; rig.lookAt(this.map.grid.centerX(cell), this.map.grid.centerZ(cell)); if (zoom != null) rig.targetZoom = zoom; }
   /** Animate the `moves` of game.endTurn(); then call setPeople with the new state: at once (they walk on), or when the promise resolves: when everybody has arrived, or with a kind ('ship') all of that kind. */
@@ -277,7 +285,7 @@ export class WorldView {
     return best;
   }
   /** Who owns land and sea, shown by posts and buoys: Uint8Array with one entry per cell (player number 0-3, 255 = nobody), or null for no borders. */
-  setOwners(owner, colors = this.places?.[1] ?? this.folk?.[2] ?? this.tints) { this.owner = owner; if (this.borders.set(owner, colors)) { this.clearPlants(); this.engine.redrawShadows(); } }
+  setOwners(owner, colors = this.places?.[1] ?? this.folk?.[2] ?? this.tints) { this.owner = owner; if (this.borders.set(owner, colors, this.sight ? (i) => !!this.sight[i] : undefined)) { this.clearPlants(); this.engine.redrawShadows(); } }
   /** How steep every square is (rise per length), -1 for the sea. Never on the other side of the limits for buildings and roads than the map itself says. */
   slopes() { if (this.slopesOf?.map !== this.map) { const { map } = this, at = cellSlopes(map, this.relief); this.slopesOf = { map, at: at.map((s, i) => (!map.terrain[i] ? -1 : map.buildable[i] ? Math.min(s, 0.34) : !map.steep?.[i] ? Math.min(s, 0.39) : s)) }; } return this.slopesOf.at; }
   /** Flat colours over the land: { cells: Uint8Array with one entry per cell, colors: ['#…', …] }, cells[i] = 0 for none, k for colors[k - 1]. Or the slopes or the heights, see lens.js; then the plants step aside. With names: [{ text, color, cell, size }], they are written on the map, the most important ones first. Null = off. */

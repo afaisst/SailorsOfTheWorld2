@@ -47,11 +47,14 @@
 //
 // Not here yet: robbing ships, trade routes between players.
 //
-// Actions return a truthy result, or null / false if they are not allowed. Each action can be undone until the turn ends, or until a rider or ship explores something new.
+// LIGHT FOG lies over the main island once everybody has placed their first town: the land shows, but not what others have there. All about it: sight.js.
+//        Whatever a player can't build because of something hidden is called 'hidden'. A road is planned by what its player knows, and ends in front of whatever turns out to be in its way.
+//
+// Actions return a truthy result, or null / false if they are not allowed. Each action can be undone until the turn ends, or until a rider or ship explores something new or lifts the light fog, or something of a rival's comes to light.
 import { woodDensity } from '../map/forest.js';
 import { TERRAIN, WATER } from '../map/mapData.js';
 import { distanceTo } from '../map/fields.js';
-import { roadAllowed, siteAllowed, mineAllowed } from '../map/path.js';
+import { roadAllowed, siteAllowed, mineAllowed, routeLength } from '../map/path.js';
 import { quayAt, lighthouseAt } from '../map/shore.js';
 import { CORE, REFINERY_TILES, tileCells, extensionSpots } from '../map/townPlan.js';
 import { NOBODY, BORDER, reachFor, createOwner, claimLand, claimSea, findRegions } from './borders.js';
@@ -59,6 +62,7 @@ import { findWay, travel, findRide, rideOn, rideReach, sailReach, DETOUR } from 
 import { riverDistance } from '../map/rivers.js';
 import { watersAround, firstSight, look, findPassage, sail, sailable, surf, inLake } from './sea.js';
 import { planRoad, joinRoad, longestRoad } from './roads.js';
+import { sightOf, seesThing, scout } from './sight.js';
 import { demolishAt, demolish } from './demolish.js';
 import { ways, route, due, loadsOf, rolled, arriving, reroute, pavePlan, pave } from './loads.js';
 import { suggestName, setName, setKingdom, cleanName } from './names.js';
@@ -110,6 +114,7 @@ export class Game {
       tornados: [],     // { id, cell, next }: next = where it will be a round later
       merchants: [],    // { id, cell, harbor, way, stay, gives: { res, n }, wants: [{ res, n }, …], deals }: way = the cells still ahead, trail = those it sailed last round, stay = rounds left in port (0 = under way), deals = how often it still trades
       visits: {},       // harbor id → round in which a merchant last chose it (or it was finished)
+      scouted: {},      // where riders and ships came through since the last turn of their player began: player → { ride: [cells], sail: [cells] }, see sight.js
       phase: 'setup', setupStep: 0, setupTown: null, setupRoads: 0,
       current: 0, round: 1, nextId: 1, longest: null, winner: null, winPoints, kind, apart, newIslands: 0, weatherLevel, startTowns, freeRoads: true, farLight: true, feelsNow: true, capitals: {}, yearShift: 0, firewoodFrom: 0,
     };
@@ -121,12 +126,26 @@ export class Game {
   // ---------- save, load, undo ----------
   /** What the current player has explored. Everybody only knows what they have discovered. */
   get seen() { return this.maps[this.s.current]; }
+  /** What player p sees right now, one byte per cell: what they have explored, but for what lies under the light fog. */
+  sight(p = this.s.current) { return sightOf(this, p); }
+  /** Does player p see this thing ({ player, cell })? */
+  sees(x, p = this.s.current) { return seesThing(this, x, p); }
+  /** Why something can't be built, if any of these things are in the way: `why` if the player can see that, 'hidden' if it lies under the light fog, null if there are none. */
+  inWay(things, why, p = this.s.current) { return !things.length ? null : things.some((x) => this.sees(x, p)) ? why : 'hidden'; }
+  /** Everything of others that player p can see on the main map, as a set of names, to notice whether something new came to light. */
+  spotted(p) {
+    const { s } = this, sight = this.sight(p), out = new Set(), nr = (x) => x.player !== p && this.sees(x, p) && out.add(x.id);
+    this.owner.forEach((o, i) => { if (o !== NOBODY && o !== p && sight[i]) out.add(`o${i}`); }); for (const r of s.roads) if (r.player !== p) for (const c of r.cells) if (sight[c]) out.add(`r${c}`);
+    for (const list of [s.settlements, s.workers, s.riders, s.ships, s.harbors, s.lighthouses]) list.forEach(nr); return out;
+  }
+  /** Something of a rival's that came to light can't be forgotten: then nothing before can be undone. before: what spotted() said */
+  uncover(p, before) { for (const x of this.spotted(p)) if (!before.has(x)) { this.undoStack = []; return true; } return false; }
   serialize() { return { ...structuredClone(this.s), owner: packRuns(this.owner), seen: this.maps.map(packRuns) }; }
   static restore(map, data, options = {}) {
     const g = new Game(map, data.players, options), { owner, seen, ...s } = structuredClone(data);
     s.yearShift ??= YEAR - ((s.round - 1) % YEAR); // (older games had no seasons: it is spring when they are opened, so nobody meets the winter unprepared)
     if (s.firewoodFrom == null) { const day = dayOf(s); s.firewoodFrom = day > (WINTER - 1) * SEASON_ROUNDS ? s.round + YEAR - day : 0; } // (older games had no firewood: whoever has less than a whole season left to prepare is spared until spring)
-    s.kind ??= null; s.apart ??= false; s.startTowns ??= 2; s.ships ??= []; s.harbors ??= []; s.lighthouses ??= []; s.brew ??= []; s.tornados ??= []; s.ash ??= {}; s.trees ??= {}; s.waters ??= {}; s.lush ??= []; s.merchants ??= []; s.pirates ??= []; s.stone ??= {}; s.loads ??= []; s.visits ??= {}; for (const w of s.weather) { w.id ??= s.nextId++; w.turns ??= Math.max(w.turnsLeft, 3 * s.players.length); } s.newIslands ??= 0; for (const x of s.ships) x.cargo = { ...emptyGoods(), ...x.cargo }; for (const w of s.workers) { w.trade ??= null; w.ground ??= null; }
+    s.kind ??= null; s.apart ??= false; s.startTowns ??= 2; s.ships ??= []; s.harbors ??= []; s.lighthouses ??= []; s.brew ??= []; s.tornados ??= []; s.ash ??= {}; s.trees ??= {}; s.waters ??= {}; s.lush ??= []; s.merchants ??= []; s.pirates ??= []; s.stone ??= {}; s.scouted ??= {}; s.loads ??= []; s.visits ??= {}; for (const w of s.weather) { w.id ??= s.nextId++; w.turns ??= Math.max(w.turnsLeft, 3 * s.players.length); } s.newIslands ??= 0; for (const x of s.ships) x.cargo = { ...emptyGoods(), ...x.cargo }; for (const w of s.workers) { w.trade ??= null; w.ground ??= null; }
     for (const p of s.players) { p.color ??= null; p.gravel ??= 0; delete p.supply; for (const i in p.stock) p.stock[i] = { ...emptyGoods(), ...p.stock[i] }; if (p.voucher == null) { p.voucher = Math.min(ROAD_PACK - 1, Math.round((p.roadLeft ?? 0) / map.grid.cell)); delete p.roadLeft; } } // (older saved games)
     for (const t of s.settlements) t.name ??= suggestName(s.settlements, t);
     const homeless = s.settlements.filter((t) => !t.homes); for (const t of s.settlements) { t.refineries ??= []; t.buildings ??= []; t.homes ??= []; for (const r of g.works(t)) r.cells = tileCells(map, t.cell, r.tiles); } // (towns of older games were larger)
@@ -172,7 +191,7 @@ export class Game {
   /** Whose turn it is in each step of the setup: snake order. */
   get setupOrder() { const row = [...this.s.players.keys()]; return Array.from({ length: this.s.startTowns }, (_, k) => (k % 2 ? [...row].reverse() : row)).flat(); }
   /** Forget what was worked out from the land, after borders changed. */
-  changed() { this._regions = null; }
+  changed() { this._regions = null; this.land = (this.land ?? 0) + 1; }
 
   // ---------- seasons ----------
   // All about them: seasons.js
@@ -455,6 +474,8 @@ export class Game {
 
   /** Is this forest that a settlement has cut down? */
   cleared(cell) { return this.goodAt(cell) === 'wood' && this.s.settlements.some((t) => this.map.grid.distance(t.cell, cell) < CLEARING); }
+  /** ... by one that the current player can see? */
+  clearedInSight(cell) { return this.goodAt(cell) === 'wood' && this.s.settlements.some((t) => this.map.grid.distance(t.cell, cell) < CLEARING && this.sees(t)); }
 
   /** Can the ground here carry a workshop? 'river', 'steep', 'foot' (a mine that isn't at the foot of the mountains) or null. */
   groundBlocker(cell) {
@@ -467,18 +488,24 @@ export class Game {
   // ---------- workers ----------
   /** Spots where a workshop or harbor stands or will stand. */
   // (harbors and lighthouses count as houses)
-  houseSpots(except = null) { return [...this.s.workers.filter((w) => w.id !== except && (w.working || w.build)).map((w) => w.target ?? w.cell), ...this.s.harbors.map((h) => h.cell), ...this.s.lighthouses.map((h) => h.cell)]; }
+  houseSpots(except = null) { return this.houses(except).map((x) => x.cell); }
+  /** ... with their owners: [{ player, cell }] */
+  houses(except = null) { return [...this.s.workers.filter((w) => w.id !== except && (w.working || w.build)).map((w) => ({ player: w.player, cell: w.target ?? w.cell })), ...[...this.s.harbors, ...this.s.lighthouses].map(({ player, cell }) => ({ player, cell }))]; }
+  /** Settlements that leave no room for a building on this cell. room: how far it has to keep from what is built onto a town */
+  townsNear(cell, room) { const { grid } = this.map; return this.s.settlements.filter((t) => grid.distance(t.cell, cell) < TOWN_SIZE || this.works(t).some((r) => r.cells.some((c) => grid.distance(c, cell) < room))); }
+  /** 'house' or 'hidden' if another house stands too close, else null. */
+  houseNear(cell, except = null, p = this.s.current) { return this.inWay(this.houses(except).filter((x) => this.map.grid.distance(x.cell, cell) < HOUSE_DISTANCE), 'house', p); }
   /** Why worker `id` can't build a house on this cell (null = they can). trade 'fish': a fishing house, otherwise the workshop that fits the land. */
   houseBlocker(id, cell, trade = null) {
     const w = this.worker(id), { map, s } = this;
     if (!w || w.player !== s.current || s.winner != null) return 'worker';
     if (cell < 0 || this.owner[cell] !== w.player || !this.inReach(w, cell)) return 'border';
     if (trade === 'fish') { if (!quayAt(map, cell, 'fishing')) return 'shore'; } else { const ground = this.groundBlocker(cell); if (ground) return ground; }
-    if (s.settlements.some((t) => map.grid.distance(t.cell, cell) < TOWN_SIZE || this.works(t).some((r) => r.cells.some((c) => map.grid.distance(c, cell) < SHOP_ROOM)))) return 'settlement';
-    if (!trade && this.cleared(cell)) return 'cleared';
+    let why = this.inWay(this.townsNear(cell, SHOP_ROOM), 'settlement'); if (why) return why;
+    if (!trade && this.cleared(cell)) return this.clearedInSight(cell) ? 'cleared' : 'hidden';
     if (s.roads.some((r) => r.cells.includes(cell))) return 'road';
     if (this.fieldAt(cell, id)) return 'field';
-    if (this.houseSpots(id).some((c) => map.grid.distance(c, cell) < HOUSE_DISTANCE)) return 'house';
+    if ((why = this.houseNear(cell, id))) return why;
     if (!this.connected(cell, w.player)) return 'roadless';
     return trade === 'fish' && this.groundFor(cell, w.player, id) == null ? 'waters' : null;
   }
@@ -514,8 +541,8 @@ export class Game {
   catchRate(house, middle, p = this.s.current) { return FISH_RATE * this.fishIn(middle, p) / (FISH.rich * WOOD_SQUARES) * (1 - (1 - FISH_LEAST) * (this.fishWays(house).get(middle) ?? FISH_FAR) / FISH_FAR); }
   watersBlocker(w, cell) {
     const { map } = this; if (cell < 0 || map.terrain[cell]) return 'land'; if (!this.seen[cell]) return 'fog';
-    if (this.owner[cell] !== w.player && this.owner[cell] !== NOBODY) return 'rival'; if (!this.fishWays(w.cell).has(cell)) return 'far'; if (this.outside(w) && this.frozen(cell)) return 'ice';
-    return this.s.workers.some((x) => x.id !== w.id && x.ground != null && map.grid.distance(x.ground, cell) < FISH_ROOM) ? 'boat' : null;
+    if (this.owner[cell] !== w.player && this.owner[cell] !== NOBODY) return this.sight()[cell] ? 'rival' : 'hidden'; if (!this.fishWays(w.cell).has(cell)) return 'far'; if (this.outside(w) && this.frozen(cell)) return 'ice';
+    return this.inWay(this.s.workers.filter((x) => x.id !== w.id && x.ground != null && map.grid.distance(x.ground, cell) < FISH_ROOM).map((x) => ({ player: x.player, cell: x.ground })), 'boat');
   }
   /** Take `amount` fish from a circle, evenly from all of its squares. */
   net(w, amount) {
@@ -548,11 +575,9 @@ export class Game {
     if (cell < 0 || !this.seen[cell]) return 'fog';
     if (map.cliff?.[cell]) return 'cliff'; // harbors need a beach
     const quay = quayAt(map, cell, 'harbor'); if (!quay) return 'shore';
-    if (this.owner[cell] !== p) return this.owner[cell] === NOBODY ? 'border' : 'rival land';
-    if (![NOBODY, p].includes(this.owner[quay.sea])) return 'rival waters';
-    if (s.settlements.some((t) => map.grid.distance(t.cell, cell) < TOWN_SIZE || this.works(t).some((r) => r.cells.some((c) => map.grid.distance(c, cell) < QUAY_ROOM)))) return 'settlement';
-    if (s.harbors.some((h) => map.grid.distance(h.cell, cell) < HARBOR_DISTANCE)) return 'harbor';
-    if (this.houseSpots().some((c) => map.grid.distance(c, cell) < HOUSE_DISTANCE)) return 'house';
+    if (this.owner[cell] !== p) return this.owner[cell] === NOBODY || !this.sight(p)[cell] ? 'border' : 'rival land';
+    if (![NOBODY, p].includes(this.owner[quay.sea])) return this.sight(p)[quay.sea] ? 'rival waters' : 'hidden';
+    const why = this.inWay(this.townsNear(cell, QUAY_ROOM), 'settlement', p) ?? this.inWay(s.harbors.filter((h) => map.grid.distance(h.cell, cell) < HARBOR_DISTANCE), 'harbor', p) ?? this.houseNear(cell, null, p); if (why) return why;
     if (this.fieldAt(cell)) return 'field';
     const here = s.roads.filter((r) => r.cells.includes(cell)); if (!here.length) return 'road';
     return here.length === 1 && here[0].player === p && here[0].cells.at(-1) === cell ? null : 'crossing'; // it stands where a road ends
@@ -575,7 +600,7 @@ export class Game {
   buildHarbor(cell) { return this.buildSite('harbor', this.harborPlan(cell), cell); }
   buildSite(kind, plan, cell) {
     const p = this.s.current; if (!plan.ok) return null;
-    if (plan.road) { this.buildRoad(plan.road.cells.at(-1)); if (this.s.winner != null) return { road: plan.road }; } else this.remember();
+    if (plan.road) { const road = this.buildRoad(plan.road.cells.at(-1)); if (road.stopped) return { road, stopped: true }; if (this.s.winner != null) return { road: plan.road }; } else this.remember();
     const island = this.map.island[cell], site = { id: this.s.nextId++, player: p, cell, island, stage: 0 };
     pay(this.stock(p, island), COSTS[kind]);
     this.s[`${kind}s`].push(site);
@@ -585,9 +610,8 @@ export class Game {
   /** Why no lighthouse can stand on this cell, as in harborBlocker. It may stand on a cliff. */
   lighthouseBlocker(cell, p = this.s.current) {
     const { map, s } = this; if (cell < 0 || !this.seen[cell]) return 'fog'; if (!lighthouseAt(map, cell) || !map.grid.touching(cell, []).some((i) => map.terrain[i] === WATER && !inLake(map, i))) return 'shore'; // (at the sea, not at a lake)
-    if (this.owner[cell] !== p) return this.owner[cell] === NOBODY ? 'border' : 'rival land';
-    if (s.settlements.some((t) => map.grid.distance(t.cell, cell) < TOWN_SIZE || this.works(t).some((r) => r.cells.some((c) => map.grid.distance(c, cell) < SHOP_ROOM)))) return 'settlement';
-    if (this.houseSpots().some((c) => map.grid.distance(c, cell) < HOUSE_DISTANCE)) return 'house'; if (this.fieldAt(cell)) return 'field';
+    if (this.owner[cell] !== p) return this.owner[cell] === NOBODY || !this.sight(p)[cell] ? 'border' : 'rival land';
+    const why = this.inWay(this.townsNear(cell, SHOP_ROOM), 'settlement', p) ?? this.houseNear(cell, null, p); if (why) return why; if (this.fieldAt(cell)) return 'field';
     if (this.onEdge(cell)) return s.roads.some((r) => r.player === p && r.cells.some((c) => map.grid.distance(c, cell) <= LIGHT_PATH)) ? null : 'road';
     const here = s.roads.filter((r) => r.cells.includes(cell)); if (!here.length) return 'road'; return here.length === 1 && here[0].player === p && here[0].cells.at(-1) === cell ? null : 'crossing';
   }
@@ -857,7 +881,7 @@ export class Game {
   foundTown(cell) {
     const plan = this.townPlan(cell); if (!plan.ok) return null;
     if (!plan.road) return this.buildTown(cell);
-    this.buildRoad(cell); if (this.s.winner != null) return { road: plan.road };
+    const road = this.buildRoad(cell); if (road.stopped) return { road, stopped: true }; if (this.s.winner != null) return { road: plan.road };
     const town = this.buildTown(cell); if (town) this.undoStack.pop();
     return town && { ...town, road: plan.road };
   }
@@ -904,7 +928,7 @@ export class Game {
     const ship = !!x.cargo, pace = ship ? SAIL : RIDER_PACE, out = { id: x.id, cells: [x.cell], arrived: false, blocked: false, ...(ship && { ship }) };
     for (let k = 0; k < 2 && x.target != null; k++) { // (the second time is for a rider who has to turn back to the shore)
       const room = pace * (1 - (x.used ?? 0)), m = ship ? sail(this.ground, x.cell, x.target, this.maps[x.player], room) : this.rideStep(x, this.ownRoads(x.player), room);
-      if (ship) { x.cell = m.cells[m.cells.length - 1]; if (m.arrived || m.blocked) x.target = null; }
+      scout(this, x, m.cells); if (ship) { x.cell = m.cells[m.cells.length - 1]; if (m.arrived || m.blocked) x.target = null; }
       x.used = Math.min(1, (x.used ?? 0) + m.spent / pace); out.cells.push(...m.cells.slice(1)); out.arrived = m.arrived; out.blocked ||= m.blocked;
     }
     if (!ship && out.cells.length > 1) x.warned = this.tick; // since when they are where they are now
@@ -912,12 +936,12 @@ export class Game {
   }
   /** Somebody who just got a target sets off -> { move, found: did they explore anything }. What was explored can't be forgotten, so then nothing before can be undone. */
   setOff(x) {
-    const before = this.maps[x.player].slice(), move = this.go(x), found = this.maps[x.player].some((v, i) => v !== before[i]);
+    const before = this.sight(x.player), old = this.maps[x.player].slice(), move = this.go(x), sight = this.sight(x.player), found = this.maps[x.player].some((v, i) => v !== old[i] || (sight[i] && !before[i])); // (new land, or the light fog has lifted somewhere)
     if (found) this.undoStack = []; return { move, found };
   }
   /** At the start of a player's turn their riders and ships can go a whole turn's way again, and those with a target go on. Returns moves as in `go`. */
   moveTravellers(p) {
-    const all = [...this.s.riders, ...this.s.ships].filter((x) => x.player === p); for (const x of all) x.used = 0;
+    const all = [...this.s.riders, ...this.s.ships].filter((x) => x.player === p); for (const x of all) x.used = 0; delete this.s.scouted[p]; // (where they came through in the last turn, the light fog closes again)
     return all.filter((x) => x.target != null).map((x) => this.go(x));
   }
 
@@ -931,11 +955,10 @@ export class Game {
     if (cell >= 0 && !this.seen[cell]) return 'fog';
     if (cell < 0 || !map.buildable[cell] || !siteAllowed(map, cell)) return 'land';
     if (tileCells(map, cell, CORE).some((i) => i < 0 || !map.buildable[i] || !siteAllowed(map, i))) return 'land'; // flat ground under the whole town
-    if (this.s.settlements.some((t) => this.works(t).some((r) => r.cells.some((c) => map.grid.distance(c, cell) < TOWN_SIZE)))) return 'distance'; // (large buildings can stand far out)
-    if (s.settlements.some((t) => map.grid.distance(t.cell, cell) < TOWN_DISTANCE)) return 'distance';
-    if (this.owner[cell] !== NOBODY && this.owner[cell] !== p) return 'rival land';
-    if (s.roads.some((r) => r.player !== p && r.cells.includes(cell))) return 'rival road';
-    if (this.houseSpots().some((c) => map.grid.distance(c, cell) < (this.goodAt(c) === 'wood' ? CLEARING : TOWN_SIZE))) return 'house';
+    let why = this.inWay(s.settlements.filter((t) => map.grid.distance(t.cell, cell) < TOWN_DISTANCE || this.works(t).some((r) => r.cells.some((c) => map.grid.distance(c, cell) < TOWN_SIZE))), 'distance', p); if (why === 'hidden' && this.owner[cell] !== p) why = 'border'; if (why) return why; // (large buildings can stand far out)
+    if (this.owner[cell] !== NOBODY && this.owner[cell] !== p) return this.sight(p)[cell] ? 'rival land' : 'border';
+    if (s.roads.some((r) => r.player !== p && r.cells.includes(cell))) return this.sight(p)[cell] ? 'rival road' : 'border';
+    if ((why = this.inWay(this.houses().filter((x) => map.grid.distance(x.cell, cell) < (this.goodAt(x.cell) === 'wood' ? CLEARING : TOWN_SIZE)), 'house', p))) return why === 'hidden' && this.owner[cell] !== p ? 'border' : why;
     if (tileCells(map, cell, CORE).some((i) => this.fieldAt(i))) return 'field';
     if (s.phase === 'setup') return s.setupTown != null || map.island[cell] !== 0 ? 'setup' : s.startTowns > 1 || this.hasBasics(cell) || !this.anyBasics() ? null : 'basics';
     if (this.landing(cell, p)) return this.settlerShip(cell, p) || (this.hasStore(cell, p) && this.shipNear(cell, p)) ? null : 'ship';
@@ -966,7 +989,7 @@ export class Game {
     if (this.s.winner != null || this.townBlocker(cell)) return null;
     const from = this.townSource(cell); if (!from) return null;
     this.remember();
-    if (from.stock) pay(from.stock, COSTS.town);
+    const spotted = this.spotted(p); if (from.stock) pay(from.stock, COSTS.town);
     const t = { id: this.s.nextId++, player: p, founder: p, cell, island, kind: 'town', reach: 0, crystals: 0, happy: HAPPY_START, gift: { bread: 1, cheese: 0, smokedfish: 0, firewood: giftMost('firewood') }, refineries: [], buildings: [], homes: [], silos: [{ level: setup ? SILO_START : SILO_NEW, stage: BUILD_TURNS, given: setup ? SILO_START : SILO_NEW, ...(setup && !this.settlementsOf(p).length && { extra: SILO_FIRST }) }] };
     t.name = suggestName(this.s.settlements, t); this.s.settlements.push(t); this.s.capitals[p] ??= t.id; this.player.from ??= island;
     const people = setup && this.s.startTowns === 1 ? START_WORKERS : 1; for (let k = 0; k < people; k++) this.addWorker(t);
@@ -982,7 +1005,7 @@ export class Game {
         for (const res of lands) this.stock(p, island)[res]++;
       }
     }
-    this.checkWinner();
+    this.checkWinner(); this.uncover(p, spotted);
     return { settlement: t, claimed };
   }
 
@@ -1003,16 +1026,22 @@ export class Game {
   roadTo(target, from = null) {
     const p = this.s.current, { map, s } = this, setup = s.phase === 'setup';
     if (target < 0 || !this.seen[target] || !roadAllowed(map, target) || s.winner != null || (setup && (s.setupTown == null || s.setupRoads >= SETUP_ROADS))) return null;
-    const rivals = s.settlements.filter((t) => t.player !== p).map((t) => t.cell);
-    const houses = new Set([...this.houseSpots(), ...this.refineryCells(), ...this.fields().flatMap((f) => f.cells)]); if (houses.has(target)) return null;
+    const known = this.roadLimits(p); if (known.houses.has(target)) return null;
     const starts = setup ? this.setupNetwork() : this.network(p); for (const h of [...s.harbors, ...s.lighthouses]) starts.delete(h.cell); // (roads end at a harbor or lighthouse)
     if (from != null && !starts.has(from)) return null;
-    const rules = {
-      from, foreign: new Set(s.roads.filter((r) => r.player !== p).flatMap((r) => r.cells)),
-      blocked: (i) => houses.has(i) || rivals.some((c) => map.grid.distance(c, i) < TOWN_SIZE),
-    };
+    const rules = { from, ...known };
     const way = starts.has(target) ? (setup || from != null ? null : joinRoad(map, this.roadsOf(p), starts, target, rules)) : planRoad(map, starts, target, rules); // on an own road: a link to a neighbour that no road leads to yet
-    if (!way) return null;
+    return way && this.roadPrice(way);
+  }
+  /** What stands in the way of the roads of player p: { houses: no road can go there, blocked(cell), foreign: roads of others }. Only what they can see, or everything. */
+  roadLimits(p, all = false) {
+    const { s, map } = this, sight = this.sight(p), shows = (c) => all || sight[c], rivals = s.settlements.filter((t) => t.player !== p && (all || this.sees(t, p))).map((t) => t.cell);
+    const houses = new Set([...this.houses().filter((x) => x.player === p || shows(x.cell)).map((x) => x.cell), ...s.settlements.filter((t) => all || this.sees(t, p)).flatMap((t) => this.works(t).flatMap((r) => r.cells)), ...this.fields().flatMap((f) => (f.player === p ? f.cells : f.cells.filter(shows)))]);
+    return { houses, foreign: new Set(s.roads.filter((r) => r.player !== p).flatMap((r) => r.cells).filter(shows)), blocked: (i) => houses.has(i) || rivals.some((c) => map.grid.distance(c, i) < TOWN_SIZE) };
+  }
+  /** What a road over these cells costs: see roadTo. */
+  roadPrice(way) {
+    const p = this.s.current, { map, s } = this, setup = s.phase === 'setup', target = way.cells.at(-1);
     const squares = way.cells.length - 1, voucher = setup ? 0 : s.players[p].voucher, used = Math.min(voucher, squares);
     const packs = setup ? 0 : Math.ceil((squares - used) / ROAD_PACK), cost = times(COSTS.road, packs);
     const crossed = setup ? [] : way.cells.slice(1).filter((c) => map.river?.[c] && !s.roads.some((r) => r.cells.includes(c))), bridges = crossed.length;
@@ -1021,18 +1050,20 @@ export class Game {
     return { ...way, squares, packs, bridges, used, cost, ok, left: voucher - used + (packs * ROAD_PACK - (squares - used)) };
   }
   setupNetwork() { const t = this.settlement(this.s.setupTown); return new Set([t.cell, ...this.s.roads.slice(this.s.roads.length - this.s.setupRoads).flatMap((r) => r.cells)]); }
+  /** Lay the road that roadTo plans. If something hidden under the light fog is in its way, it ends right in front of that, costs only as much as that takes, and comes back with `stopped`. */
   buildRoad(target, from = null) {
-    const way = this.roadTo(target, from);
+    let way = this.roadTo(target, from);
     if (!way?.ok) return null;
-    this.remember();
-    const p = this.s.current, setup = this.s.phase === 'setup';
+    const p = this.s.current, setup = this.s.phase === 'setup', { blocked, foreign } = this.roadLimits(p, true), bar = way.cells.findIndex((c, k) => k && (blocked(c) || (foreign.has(c) && foreign.has(way.cells[k - 1])))), stopped = bar > 0;
+    if (stopped) { const cells = way.cells.slice(0, bar); if (bar < 2) return null; way = this.roadPrice({ cells, length: routeLength(this.map, cells) }); target = cells.at(-1); }
+    const spotted = this.spotted(p); this.remember();
     if (setup) this.s.setupRoads++; else pay(this.stock(p, this.map.island[target]), way.cost);
     const road = { id: this.s.nextId++, player: p, cells: way.cells, ...(setup && { free: true }) };
     this.s.roads.push(road);
     if (!setup) this.player.voucher = way.left;
     this.updateLongest();
-    this.checkWinner();
-    return road;
+    this.checkWinner(); if (stopped) this.undoStack = []; else this.uncover(p, spotted);
+    return stopped ? { ...road, stopped } : road;
   }
 
   // ---------- turns ----------
@@ -1244,6 +1275,10 @@ export class Game {
     pay(this.stock(at.player, this.map.island[at.cell]), this.repairCost(kind, x)); if (kind === 'ship') x.hp = HEALTH; else x.damaged = false; return true;
   }
   /** The bad weather over a cell, or null. */
+  /** Does player p see anything of this bad weather? */
+  weatherSeen(w, p = this.s.current) { const sight = this.sight(p); return this.patch(w).some((c) => sight[c]); }
+  /** The merchants that player p sees: those in sight, and all that head for their own harbors over water they know. */
+  merchantsSeen(p = this.s.current) { const sight = this.sight(p); return this.s.merchants.filter((m) => sight[m.cell] || (this.maps[p][m.cell] && this.harbor(m.harbor)?.player === p)); }
   weatherAt(cell) { return this.s.weather.find((w) => this.hits(w, cell)) ?? null; }
   /** Is a cell close to the way a tornado takes next? */
   inTornadoPath(t, cell) {
