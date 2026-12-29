@@ -22,6 +22,8 @@ import { buildingPicture } from '../render/pictures.js';
 import { createPieces } from './pieces.js';
 import { createLenses } from './lens.js';
 import { createSaves } from './saves.js';
+import { nice } from './dropdown.js';
+import { weatherNumber } from '../rules/constants.js';
 import { gameMenu, saveWindow, openWindow, sure } from './menu.js';
 import { Connection } from '../net/connection.js';
 import { createLobby } from '../net/lobby.js';
@@ -145,10 +147,14 @@ function showMenu() {
     graphics: GRAPHICS_MENU,
   });
 }
-$('seed').value = 1 + Math.floor(Math.random() * 9999);
+const anySeed = () => 1 + Math.floor(Math.random() * 9999); $('seed').value = anySeed();
+$('seed').addEventListener('input', () => { const e = $('seed'), t = e.value.replace(/\D/g, ''); if (t !== e.value) e.value = t; });
+$('seed').addEventListener('change', () => { $('seed').value = +$('seed').value || anySeed(); }); // (nothing or 0: any world)
+$('seed').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('seed').blur(); } }; // (Enter shows the world instead of starting the game)
+$('shuffle').onclick = () => { let n = anySeed(); while (n === +$('seed').value) n = anySeed(); $('seed').value = n; $('seed').dispatchEvent(new Event('change')); };
 /** The kinds of maps: names for the player, change them here. */
 const KIND_NAMES = { islands: 'Islands', continent: 'Continent', mixed: 'Mixed' };
-$('kind').innerHTML = Object.entries(KIND_NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+$('kind').innerHTML = Object.entries(KIND_NAMES).map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); nice($('kind'));
 const chosen = () => ({ seed: Math.max(1, +$('seed').value | 0), kind: $('kind').value, isles: +$('isles').value, water: +$('water').value, great: false, mountains: +$('mountains').value, upland: +$('upland').value }); // great: larger mountain ranges, only in some games from before (true, 2 or 3: keep the value), upland: high plateaus, 0 to 1. Games from before have true (the same as 1) or none
 // the kingdoms: a name and a color for each. Without a name, a kingdom is called like its color
 const kingdoms = Object.keys(PALETTE).slice(0, 4).map((color) => ({ name: '', color }));
@@ -172,7 +178,10 @@ function checkNames() {
   const all = kingdoms.slice(0, +$('count').value).map((k) => called(k).toLowerCase());
   $('kingdoms').querySelectorAll('[type=text]').forEach((e, i) => e.setCustomValidity(all.indexOf(all[i]) < i ? 'Another kingdom already has this name.' : ''));
 }
-$('count').addEventListener('change', drawKingdoms); drawKingdoms();
+/** More or fewer players. The name and color of somebody who was removed come back with +. */
+const FEWEST = 2, MOST_PLAYERS = 4;
+function setCount(n) { $('count').value = $('players').textContent = n; $('fewer').disabled = n <= FEWEST; $('more').disabled = n >= MOST_PLAYERS; drawKingdoms(); }
+$('fewer').onclick = () => setCount(+$('count').value - 1); $('more').onclick = () => setCount(+$('count').value + 1); setCount(FEWEST);
 const pointsToWin = () => Math.min(20, Math.max(3, +$('win').value | 0));
 // the small map: drawn in the background, only the layout, not what grows where. While a new one is on its way the old one is faded, and only the latest choice counts
 let mapMaker = null, facts = null, found = null; // found: { key, attempt } of the last finished map, so that the game doesn't have to search for it again
@@ -181,11 +190,11 @@ function tellRule() {
   $('rule').textContent = !facts ? 'Drawing the map …' : facts.error ? 'The map could not be drawn. You can still play.'
     : facts.goals ? `${pointsToWin()} points and a town across the deep sea win. ${facts.goals === 1 ? 'The flag marks the island that counts.' : 'Flags mark the islands that count.'}` : `${pointsToWin()} points win. No island across the deep sea is needed on this map.`;
 }
-function stopDraft() { mapMaker?.terminate(); mapMaker = null; }
+function stopDraft() { mapMaker?.terminate(); mapMaker = null; $('heights').hidden = true; }
 function draft() {
   const wish = chosen(), key = keyOf(wish); stopDraft(); $('chart').classList.add('old'); facts = null; tellRule();
   mapMaker = new Worker(new URL('./mapWorker.js', import.meta.url), { type: 'module' });
-  mapMaker.onmessage = ({ data: d }) => { if (d.attempt != null) { found = { key, attempt: d.attempt }; return stopDraft(); } facts = d; tellRule(); if (d.error) return console.error(d.error); $('chart').getContext('2d').putImageData(new ImageData(d.data, d.px, d.px), 0, 0); $('chart').classList.remove('old'); };
+  mapMaker.onmessage = ({ data: d }) => { if (d.attempt != null) { found = { key, attempt: d.attempt }; return stopDraft(); } facts = d; tellRule(); $('heights').hidden = !!d.error; if (d.error) return console.error(d.error); $('chart').getContext('2d').putImageData(new ImageData(d.data, d.px, d.px), 0, 0); $('chart').classList.remove('old'); };
   mapMaker.onerror = () => { facts = { error: true }; tellRule(); }; mapMaker.postMessage({ ...wish, px: $('chart').width });
 }
 for (const k of ['kind', 'isles', 'water', 'mountains', 'upland', 'seed']) $(k).addEventListener('change', draft); // (once a slider is let go: a map takes some seconds)
@@ -210,7 +219,7 @@ function resume(s, then) { setWorld(s); stopDraft(); busyMenu(() => { try { show
 function busyMenu(go) { const b = document.querySelector('#menu .go'), all = [b, $('resume'), $('saved')], text = b.textContent; b.textContent = 'Making the world …'; for (const x of all) x.disabled = true; setTimeout(() => { try { go(); } finally { b.textContent = text; for (const x of all) x.disabled = false; } }, 60); }
 document.querySelector('#menu form').onsubmit = async (e) => {
   e.preventDefault(); if (document.querySelector('#menu .go').disabled || lobby.press() || !(await keepLast())) return; gameId = `${Date.now()}`; seed = Math.max(1, +$('seed').value | 0); { const c = chosen(); ({ kind, isles, water, great, upland, mountains } = c); attempt = found?.key === keyOf(c) ? found.attempt : null; stopDraft(); }
-  busyMenu(() => show({ kind, kingdoms: kingdoms.slice(0, +$('count').value).map((k) => ({ name: called(k), color: PALETTE[k.color] })), winPoints: pointsToWin(), weatherLevel: $('weather').value })); views = []; news = []; told = [];
+  busyMenu(() => show({ kind, kingdoms: kingdoms.slice(0, +$('count').value).map((k) => ({ name: called(k), color: PALETTE[k.color] })), winPoints: pointsToWin(), weatherLevel: +$('weather').value })); views = []; news = []; told = [];
 };
 
 // ---------- several computers on the same WiFi: see src/net ----------
@@ -219,8 +228,8 @@ const turnOf = () => (net.on ? net.turn : game.s.current); // (whoever only watc
 const mailSeen = new Set(), NET_WORD = `${SAVE}-word`, TITLE = document.title; let greeted = null, eyes = null; // greeted: the turn for which the player at the screen got their messages; eyes: whose kingdom is on the screen
 const turnKey = (s) => `${s.phase} ${s.setupStep} ${s.round} ${s.current}`;
 const lobby = createLobby(conn, PALETTE, {
-  most: NAME_MOST, setup: () => { const { kind, isles, water, mountains, upland, seed } = chosen(); return { kind, isles, water, mountains, upland, seed, win: pointsToWin(), weather: $('weather').value }; },
-  adopt(setup) { let other = false; for (const [k, v] of Object.entries(setup)) if ($(k) && $(k).value !== `${v}`) { $(k).value = v; other ||= k !== 'win' && k !== 'weather'; } if (other) draft(); else tellRule(); },
+  most: NAME_MOST, setup: () => { const { kind, isles, water, mountains, upland, seed } = chosen(); return { kind, isles, water, mountains, upland, seed, win: pointsToWin(), weather: +$('weather').value }; },
+  adopt(setup) { if (setup.weather != null) setup = { ...setup, weather: weatherNumber(setup.weather) }; let other = false; for (const [k, v] of Object.entries(setup)) if ($(k) && $(k).value !== `${v}`) { $(k).value = v; other ||= k !== 'win' && k !== 'weather'; } if (other) draft(); else tellRule(); },
   saves(list) { netSaves = list; showSaves(); }, mode(m) { netSaves = m === 'wifi' ? conn.room?.saves ?? [] : null; $('resume').hidden = m === 'wifi' || !readSave(); showSaves(); }, start: hostNet,
 });
 { let word = null; try { word = sessionStorage.getItem(NET_WORD); sessionStorage.removeItem(NET_WORD); } catch { /* nothing to say */ } if (word) lobby.say(word); }
@@ -235,7 +244,7 @@ async function makingWorld(work) { const b = document.querySelector('#menu .go')
 async function hostNet(players) {
   const c = chosen(); setWorld({ ...c, game: `${Date.now()}`, attempt: found?.key === keyOf(c) ? found.attempt : null, islands: 4, rivers: 2, cliffs: true, rocks: true });
   try { await makingWorld(() => {
-    const { map } = makeWorld(), g = new Game(map, players.map((p) => ({ name: p.name, color: PALETTE[p.color] })), { kind, winPoints: pointsToWin(), weatherLevel: $('weather').value }), state = g.serialize(), card = cardOf(state);
+    const { map } = makeWorld(), g = new Game(map, players.map((p) => ({ name: p.name, color: PALETTE[p.color] })), { kind, winPoints: pointsToWin(), weatherLevel: +$('weather').value }), state = g.serialize(), card = cardOf(state);
     const world = { game: gameId, seed, kind, isles, water, great, upland, mountains, attempt, islands, rivers, cliffs, rocks, mark: markOfMap(map) };
     conn.send('go', JSON.stringify({ ...card, players: card.players.map((p, i) => ({ ...p, color: players[i].color })) }), JSON.stringify(world), JSON.stringify({ state, news: [], told: [], notes: [], greeted: null, rev: 0, by: 0 }));
   }); } catch (e) { console.error(e); lobby.say('This map could not be made. Choose another one.'); }

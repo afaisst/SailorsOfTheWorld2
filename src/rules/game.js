@@ -68,7 +68,7 @@ import { capital, gate, threats, turnPlan, turnTown, serve, giftPlan, mood, dama
 import { BUILDINGS, LEVELS, BREAKERS, MARKET, half,
   ROAD_REACH, BUILD_TURNS,
   RESOURCES, REFINED, RAW_OF, SLOTS, WOOD, WOOD_CIRCLE, WOOD_SQUARES, WOOD_RATE, WOOD_REACH, WOOD_FAR, HOLD, SILO_ROOM, SILO_FIRST, SILO_LEVELS, SILO_START, SILO_NEW, SILOS, SHIP_SIGHT, ATTACK, LOYAL_FIGHT, LOYAL_MOST, ODDS, FIGHT_DAMAGE, PIRATES, PIRATE_ROUND, PIRATE_CHANCE, PIRATE_SAIL, PIRATE_SIGHT, PIRATE_DAMAGE, PIRATE_LOOT, PIRATE_AWAY, PIRATE_CHEST, DEEP_SEA, DEEP_DAMAGE, LIGHT, LIGHT_SIGHT, WALK_SIGHT, LIGHT_PATH, WRECKERS, REPAIR, BOAT, HEALTH, WAVE_DAMAGE, TORNADO_DAMAGE, REGROW_FIRST, YOUNG, FIRE_SPEED, FIRE_START, siloCost, REFINE_RATE, START_TOWNS, START_WORKERS, START_GOODS, TERRAIN_RESOURCE, COSTS, ROAD_PACK, ROAD_PIECE, SETUP_ROADS, TOWN_DISTANCE, TOWN_SIZE, CLEARING, ROOM, HOUSE_DISTANCE, RIDER_PACE, SAIL,
-  YIELD, FERTILE_YIELD, FIELD_GOODS, FIELD_MAX, FIELD_START, FIELD_REACH, FIELD_SHARE, HOME_SIZE, HOME_STORIES, HOME_COST, EFFICIENCY, EFFICIENCY_SAD, EFFICIENCY_LEAST, EFFICIENCY_MOST, giftMost, LOYALTY_CRYSTALS, FEEDS, GIFT_MOST, GIFT_STEP, HAPPY_START, TOWNS_SHARE, BASICS, BASICS_ROOM, WEATHER, WEATHER_LEVELS, WEATHER_RADIUS, RAIN_RADIUS, QUAKE_RADIUS, WEATHER_ROUNDS, BRIDGE, FLOOD_CHANCE, FLOOD_REACH, LUSH, LUSH_ROUNDS, WEATHER_LOSS, SPOILS, SAFE_WORKERS, REGROW, TORNADOS, TORNADO_STEP, TORNADO_REACH, TORNADO_SHORE, MERCHANT_EVERY, MERCHANT_WAY, MERCHANT_STAY, MERCHANT_DEALS, MERCHANT_MARGIN,
+  YIELD, FERTILE_YIELD, FIELD_GOODS, FIELD_MAX, FIELD_START, FIELD_REACH, FIELD_SHARE, HOME_SIZE, HOME_STORIES, HOME_COST, EFFICIENCY, EFFICIENCY_SAD, EFFICIENCY_LEAST, EFFICIENCY_MOST, giftMost, LOYALTY_CRYSTALS, FEEDS, GIFT_MOST, GIFT_STEP, HAPPY_START, TOWNS_SHARE, BASICS, BASICS_ROOM, WEATHER, WEATHER_LEVELS, weatherScale, WEATHER_RADIUS, RAIN_RADIUS, QUAKE_RADIUS, WEATHER_ROUNDS, BRIDGE, FLOOD_CHANCE, FLOOD_REACH, LUSH, LUSH_ROUNDS, WEATHER_LOSS, SPOILS, SAFE_WORKERS, REGROW, TORNADOS, TORNADO_STEP, TORNADO_REACH, TORNADO_SHORE, MERCHANT_EVERY, MERCHANT_WAY, MERCHANT_STAY, MERCHANT_DEALS, MERCHANT_MARGIN,
   WORKER_DEATH, WIN_POINTS, LONGEST_ROAD_MIN, LONGEST_ROAD_POINTS, ISLAND_POINTS, NEW_ISLANDS, HARBOR, HARBOR_DISTANCE, WATERS, FISH_REACH, FISH_ROOM, FISH_FAR, FISH_LEAST, FISH, FISH_RATE, FISH_REST,
 } from './constants.js';
 
@@ -1146,7 +1146,7 @@ export class Game {
   }
   strikeWeather() {
     const { map, s } = this;
-    const luck = this.rand() / WEATHER_LEVELS[s.weatherLevel]; if (luck >= mostWeather(this)) return null; // (once it is known what would strike, the season says how often it really does)
+    const luck = this.rand() / weatherScale(WEATHER_LEVELS, s.weatherLevel); if (luck >= mostWeather(this)) return null; // (once it is known what would strike, the season says how often it really does)
     const struck = new Set([...this.struckCells(), ...this.burntCells().keys(), ...s.brew.flatMap((b) => b.wave.sea)]), open = [];
     for (let i = 0; i < map.grid.count; i++) if (this.owner[i] !== NOBODY && this.maps[this.owner[i]][i] && !struck.has(i) && !map.river?.[i]) open.push(i);
     if (!open.length) return null;
@@ -1257,7 +1257,7 @@ export class Game {
     for (const m of s.merchants) if (!m.stay && s.tornados.some((t) => this.inTornadoPath(t, m.cell))) { sunk.push({ id: m.id, player: null, cell: m.cell, cargo: emptyGoods() }); }
     s.merchants = s.merchants.filter((m) => !sunk.some((x) => x.id === m.id));
     for (const t of s.tornados) { const from = t.cell; t.cell = t.next; t.next = this.tornadoWay(t.cell, from); }
-    const most = Math.round(TORNADOS[s.weatherLevel] * tornadoShare(this)); s.tornados.length = Math.min(s.tornados.length, most); // (some calm down after the fall)
+    const most = Math.round(weatherScale(TORNADOS, s.weatherLevel) * tornadoShare(this)); s.tornados.length = Math.min(s.tornados.length, most); // (some calm down after the fall)
     const sea = s.tornados.length < most ? this.deepSea() : [];
     if (sea.length) { // far out, and far from each other
       const { grid } = this.map, r = (i) => Math.hypot(grid.centerX(i), grid.centerZ(i)), far = Math.max(...[...sea].map(r)) * 0.8, rim = sea.filter((i) => r(i) >= far);

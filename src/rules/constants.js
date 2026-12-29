@@ -109,7 +109,11 @@ export const PUSH = 3;                   // towns push a rival's border back by 
 export const TOWNS_SHARE = 2 / 3;          // the other way to win: bring over this share of the towns and cities that others founded
 
 export const WEATHER = { mountains: 'storm', field: 'rain', forest: 'fire', pasture: 'disease', hills: 'quake', water: 'gale' };
-export const WEATHER_LEVELS = { easy: 0.03, medium: 0.10, hard: 0.20 }; // chance per turn
+export const WEATHER_LEVELS = { easy: 0.03, medium: 0.10, hard: 0.20 }; // chance per turn; between them it goes up evenly, see weatherScale
+/** The setting for bad weather as a number from 0, easy, over 0.5, medium, to 1, hard. Older games have the words. */
+export const weatherNumber = (level) => ({ easy: 0, medium: 0.5, hard: 1 }[level] ?? Math.min(1, Math.max(0, Number.isFinite(+level) ? +level : 0.5)));
+/** What a table with easy, medium and hard says for a setting, also between them. */
+export const weatherScale = (table, level) => { const x = weatherNumber(level) * 2; return x <= 1 ? table.easy + (table.medium - table.easy) * x : table.medium + (table.hard - table.medium) * (x - 1); };
 export const WEATHER_RADIUS = 0.9;        // how far bad weather reaches ...
 export const RAIN_RADIUS = 0.7;           // ... and rain, which is more local ...
 export const QUAKE_RADIUS = 0.636;       // ... and earthquakes: half the area of other bad weather

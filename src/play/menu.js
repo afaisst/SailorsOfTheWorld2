@@ -1,4 +1,5 @@
 // The menu in the game, and the lists of saved games.
+import { nice } from './dropdown.js';
 const when = (t) => new Date(t).toLocaleString('en', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, act, className = '') => el('button', { type: 'button', textContent: text, onclick: act, className });
@@ -44,6 +45,6 @@ export async function saveWindow(saves, data, suggestion, said) {
 /** The menu in the game. does: { save, open, leave, graphics: { list, now, set } }, or others: [[text, act, title]] instead of the first three */
 export function gameMenu(does) {
   const go = (f) => () => { d.close(); f(); }, pick = el('select', { onchange: () => does.graphics.set(pick.value) }, ...Object.entries(does.graphics.list).map(([k, n]) => el('option', { value: k, textContent: n, selected: k === does.graphics.now() })));
-  const d = windowOf('Menu', 'gamemenu', btn('Back to the game', () => d.close(), 'go'), ...(does.others ? [] : [btn('Save game', go(does.save)), btn('Open a saved game', go(does.open))]), el('label', { title: 'Choose Fast if the game doesn\'t run smoothly.' }, 'Graphics', pick), ...(does.others ?? [['Main menu', does.leave, '']]).map(([text, act, title]) => Object.assign(btn(text, go(act)), { title })));
+  const d = windowOf('Menu', 'gamemenu', btn('Back to the game', () => d.close(), 'go'), ...(does.others ? [] : [btn('Save game', go(does.save)), btn('Open a saved game', go(does.open))]), el('label', { title: 'Choose Fast if the game doesn\'t run smoothly.' }, 'Graphics', pick), ...(does.others ?? [['Main menu', does.leave, '']]).map(([text, act, title]) => Object.assign(btn(text, go(act)), { title }))); nice(pick);
   d.querySelector('button').focus(); return d;
 }

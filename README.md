@@ -1,4 +1,4 @@
-# Sailors of the World 2
+# Sailors of the World
 
 A strategy game about building a kingdom and exploring the world, for 2 to 4 players, at one computer or over WiFi. Settle the main island, make your people happy, and sail into the fog to find new land.
 

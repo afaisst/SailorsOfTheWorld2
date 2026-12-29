@@ -1,4 +1,4 @@
-# Sailors of the World 2: Detailed manual
+# Sailors of the World: Detailed manual
 
 All rules and numbers of the game. If you just want to start playing, read the [quick start](README.md) first.
 
@@ -46,17 +46,19 @@ All rules and numbers of the game. If you just want to start playing, read the [
 | Setting | Choices |
 |---|---|
 | One computer or WiFi | All take turns at one computer, or everybody plays at their own (see [Playing over WiFi](#playing-over-wifi)) |
-| Players | 2 to 4, each with a name and one of 7 colors |
+| Players | 2 to 4, added and removed with + and −. Each has a name and one of 7 colors |
 | Map | Islands, Continent or Mixed |
 | Islands | few to many |
 | Water in the land | little to much |
 | Mountainous | little to much |
 | High plateaus | none to many |
 | Points to win | 3 to 20, normally 10 |
-| Bad weather | easy, medium or hard |
-| World number | The same number with the same settings always makes the same map |
+| Bad weather | easy to hard, see [How often](#how-often) |
+| World number | The same number with the same settings always makes the same map. The dice picks another one |
 
-Flags on the small map mark the islands that count as new islands. Below the map are **Continue the last game**, **Open a saved game** and the link to the **Map maker**. The first two only show up when there is a game to open.
+Point at the name of a setting to read what it does.
+
+The small map shows the heights: yellow land is low, red land is high, and the lines join places of the same height. Flags mark the islands that count as new islands. Below the map are **Continue the last game**, **Open a saved game** and the links **How to play** and **Map maker**. The first two only show up when there is a game to open.
 
 ### The menu in the game
 
@@ -548,11 +550,13 @@ In winter everybody needs firewood, see [section 14](#14-happiness). People take
 
 At the start of **every player's turn**, the game picks one random spot among all land and waters that belong to somebody. The land there decides what may strike, and this is the chance that it does:
 
-| Setting | Chance per turn |
+| Slider for bad weather | Chance per turn |
 |---|---|
-| Easy | 3% |
-| Medium | 10% |
-| Hard | 20% |
+| Left end, easy | 3% |
+| Middle, where it starts | 10% |
+| Right end, hard | 20% |
+
+The slider has 5 steps on each side of the middle. In the left half every step adds 1.4 percentage points, in the right half 2.
 
 If somebody owns land beside a river, one quarter of these checks are for a flood instead.
 
@@ -599,11 +603,13 @@ Nothing is brought in from the struck squares while the weather lasts.
 
 ## 23. Tornados and the deep sea
 
-| Setting for bad weather | Tornados at sea | In fall |
+| Slider for bad weather | Tornados at sea | In fall |
 |---|---|---|
-| Easy | 1 | 2 |
-| Medium | 3 | 5 |
-| Hard | 5 | 8 |
+| Left end, easy | 1 | 2 |
+| Middle, where it starts | 3 | 5 |
+| Right end, hard | 5 | 8 |
+
+In between, the number rises evenly and is rounded.
 
 - Tornados move about 12 squares per round over the open sea and stay at least 8 squares away from land.
 - A ship within 4 squares of their way loses **all its cargo and 70% health**, unless it lies at its own harbor or settlement. Fishing boats sink.

@@ -1,5 +1,5 @@
 #!/usr/bin/perl
-# Sailors of the World 2 - host program for playing together on the same WiFi.
+# Sailors of the World - host program for playing together on the same WiFi.
 #
 # A page in a browser cannot accept connections from other computers, so one computer runs this small program. It
 #   1. hands out the game files, so the others only open an address in their browser (nothing to install), and
@@ -293,7 +293,7 @@ sub request {
   }
   return reply($c, '405 Method Not Allowed', 'text/plain', '') if $method ne 'GET' && $method ne 'HEAD';
   $path = '/index.html' if $path eq '/';
-  my $ok = $path =~ m{^/(?:(?:index|map|play)\.html|(?:css|src|vendor|images)/[\w./ -]+\.\w+)$};
+  my $ok = $path =~ m{^/(?:(?:index|map|play|howto)\.html|(?:css|src|vendor|images)/[\w./ -]+\.\w+)$};
   $ok = 1 if $c->{local} && $path !~ m{^/multiplayer/};          # (this computer may see everything else in the folder, too)
   $ok = 0 if $path =~ m{/\.|//|[\\\x00-\x1f]};
   my $file = $ROOT . $path;
@@ -323,7 +323,7 @@ sub parse {
 sub drop { my $c = shift; $sel_r->remove($c->{s}); delete $C{$c->{no}}; close $c->{s} }
 
 my $url = "http://" . ($ADDR[0] // '127.0.0.1') . ":$PORT";
-print "\n  Sailors of the World 2\n  ----------------------\n";
+print "\n  Sailors of the World\n  --------------------\n";
 print "  For a game over WiFi, the others open this address in their browser:\n\n      $url\n\n";
 print "      (if that does not work: " . join(', ', map { "http://$_:$PORT" } @ADDR[1 .. $#ADDR]) . ")\n\n" if @ADDR > 1;
 print "  No network found - connect this computer to the WiFi first.\n\n" unless @ADDR;

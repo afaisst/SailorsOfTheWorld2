@@ -8,7 +8,7 @@ if curl -s -m 3 "${GAME}mp/info" | grep -q sailors2; then # already running: lea
   echo "The game is already running. Opening $GAME"
   open "$GAME" 2>/dev/null || xdg-open "$GAME" 2>/dev/null || echo "Open $GAME in your browser."; exit 0
 fi
-if curl -s -m 3 "$GAME" | grep -q "Sailors of the World 2"; then # started in an older way, without WiFi
+if curl -s -m 3 "$GAME" | grep -q "src/play/main.js"; then # started in an older way, without WiFi
   echo "An older copy of the game's server is still running on port $PORT. Close its window and start again to find your saved games."
 fi
 if command -v caffeinate >/dev/null 2>&1; then exec caffeinate -i perl multiplayer/host.pl "$@"; fi # (keeps the Mac awake meanwhile)

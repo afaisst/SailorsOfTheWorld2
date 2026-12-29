@@ -2,6 +2,7 @@
 // To add a tab: another entry in TABS: { name, html(o), after(o, page) }.
 import { RESOURCE_INFO, pauseIcon, playIcon, workerIcon } from './icons.js';
 import { reason, isUsed, star } from './budget.js';
+import { nice } from './dropdown.js';
 import { BUILDINGS, BUILD_TURNS, MADE, RAW, RAW_OF, REFINERY_NAMES, REFINE_RATE, TRADES } from '../rules/constants.js';
 import { storeOverview } from '../rules/budget.js';
 
@@ -142,5 +143,5 @@ export function showOverview(game, p, { at, tab = 'buildings', ...ui }) {
   pick.onchange = () => { store = +pick.value; city = null; ui.choose(store); draw(); };
   cities.onchange = () => { city = cities.value ? +cities.value : null; draw(); };
   const again = () => TABS[tab].after?.(read(), page); addEventListener('resize', again); d.onclose = () => { removeEventListener('resize', again); d.remove(); };
-  d.addEventListener('keydown', (e) => e.stopPropagation()); document.body.append(d); d.showModal(); draw(); d.querySelector(`[data-tab="${tab}"]`).focus(); return d;
+  d.addEventListener('keydown', (e) => e.stopPropagation()); document.body.append(d); d.showModal(); nice(pick); nice(cities); draw(); d.querySelector(`[data-tab="${tab}"]`).focus(); return d;
 }

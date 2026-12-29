@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How to play · Sailors of the World</title>
+  <meta name="description" content="A quick start for Sailors of the World: the goal, the first turns, the most important rules and the controls." />
+  <link rel="stylesheet" href="./vendor/fonts/fredoka.css" />
+  <link rel="stylesheet" href="./css/howto.css" />
+</head>
+<body>
+  <header>
+    <div class="title">
+      <h1>How to play</h1>
+      <p>Settle the main island, make your people happy, and sail into the fog to find new land.</p>
+      <p class="go"><a class="button" href="./">Play the game</a> <a class="button plain" href="https://github.com/afaisst/SailorsOfTheWorld2/blob/main/MANUAL.md">Detailed manual</a></p>
+    </div>
+  </header>
+
+  <nav aria-label="On this page"><a href="#goal">Goal</a><a href="#start">First turns</a><a href="#screen">The screen</a><a href="#goods">Goods</a><a href="#rules">Rules</a><a href="#controls">Controls</a><a href="#wifi">WiFi</a><a href="#saving">Saving</a></nav>
+
+  <main>
+    <section id="goal">
+      <h2>The goal</h2>
+      <p class="lead">Be the first with <b>10 points</b> and a town <b>across the deep sea</b>.</p>
+      <ul class="points">
+        <li><i data-icon="town"></i><span>Town</span><b>1</b></li>
+        <li><i data-icon="city"></i><span>City</span><b>2</b></li>
+        <li><i data-icon="ship"></i><span>New land across the deep sea</span><b>2</b></li>
+        <li><i data-icon="stoneRoad"></i><span>Longest road</span><b>2</b></li>
+      </ul>
+      <p>On the Continent map, the points alone are enough. You can also win by taking over two thirds of the towns that other players founded.</p>
+    </section>
+
+    <section id="start">
+      <h2>Your first turns</h2>
+      <ol class="steps">
+        <li><i data-icon="town"></i><div><h3>Place your town</h3><p>The game shows where it can stand: with forest, hills and corn land close by.</p></div></li>
+        <li><i data-icon="road"></i><div><h3>Build your two free roads</h3><p>Workshops can only stand beside your roads, so lead them to the land you want to use.</p></div></li>
+        <li><i data-icon="worker"></i><div><h3>Send your two workers to work</h3><p>Click <b>Worker</b>, then a glowing spot. A woodcutter and a brickmaker are a good start, because most things cost wood and bricks. They walk there, build for 2 turns, and then bring in goods every turn.</p></div></li>
+        <li><i data-icon="screen"></i><div><h3>End your turn</h3><p>The next player takes over at the same computer, or at their own if you play over WiFi.</p></div></li>
+        <li><i data-icon="bread"></i><div><h3>Build a bakery soon</h3><p>Click your town and choose <b>New refinery</b>. A farmer grows the corn, and a worker in the bakery turns it into bread. Without food, your people get unhappy and work less.</p></div></li>
+        <li><i data-icon="home"></i><div><h3>Grow</h3><p>A new home brings a new worker. More workers push your border outward, which makes room for more towns.</p></div></li>
+        <li><i data-icon="harbor"></i><div><h3>Go to sea</h3><p>Build a harbor on a beach, then a ship. Load the goods for a town and sail across the deep sea.</p></div></li>
+      </ol>
+    </section>
+
+    <section id="screen">
+      <h2>What is on the screen</h2>
+      <div class="shot">
+        <img src="./images/screen.jpg" width="1280" height="800" alt="The game with its menus: a city on an island, with goods at the left, buildings at the bottom and the kingdoms at the right" />
+        <span style="left:26%;top:2%">1</span><span style="left:13%;top:46%">2</span><span style="left:14.7%;top:70.2%">3</span><span style="left:1.4%;top:93.6%">4</span><span style="left:14.6%;top:93.2%">5</span><span style="left:76.3%;top:85.4%">6</span><span style="left:94.4%;top:74.3%">7</span><span style="left:90.8%;top:89.2%">8</span><span style="left:73.1%;top:2%">9</span><span style="left:86%;top:2%">10</span>
+      </div>
+      <ol class="legend">
+        <li><b>Goods</b> you own, what comes in per turn, and how full your storage is</li>
+        <li><b>Worker</b> sends free workers to work</li>
+        <li><b>Small map:</b> click to look there</li>
+        <li><b>Lens</b> shows borders, yields, slopes and more</li>
+        <li><b>Undo</b> takes back a step</li>
+        <li><b>Building:</b> roads, towns, harbors and lighthouses with their prices</li>
+        <li><b>Messages</b> about your people and the weather</li>
+        <li><b>End turn</b></li>
+        <li><b>Season</b> and temperature, and how much the fields bring now</li>
+        <li><b>Kingdoms</b> with their points, and the <b>Menu</b></li>
+      </ol>
+      <p>Click a town, worker, harbor or ship to see what you can do with it.</p>
+    </section>
+
+    <section id="goods">
+      <h2>Goods</h2>
+      <p>Workers bring in raw goods from the land and the sea. Refineries in your towns turn them into refined goods.</p>
+      <ul class="chains">
+        <li><i data-icon="wood"></i><span>Wood</span><em></em><i data-icon="timber"></i>Timber<small>Sawmill</small></li>
+        <li><i data-icon="wood"></i><span>Wood</span><em></em><i data-icon="firewood"></i>Firewood<small>Firewood maker</small></li>
+        <li><i data-icon="brick"></i><span>Bricks</span><em></em><i data-icon="pottery"></i>Pottery<small>Kiln</small></li>
+        <li><i data-icon="wool"></i><span>Milk</span><em></em><i data-icon="cheese"></i>Cheese<small>Dairy</small></li>
+        <li><i data-icon="grain"></i><span>Corn</span><em></em><i data-icon="bread"></i>Bread<small>Bakery</small></li>
+        <li><i data-icon="ore"></i><span>Stone</span><em></em><i data-icon="crystal"></i>Crystal<small>Crystal workshop</small></li>
+        <li><i data-icon="fish"></i><span>Fish</span><em></em><i data-icon="smokedfish"></i>Smoked fish<small>Fish market</small></li>
+      </ul>
+    </section>
+
+    <section id="rules">
+      <h2>The most important rules</h2>
+      <dl>
+        <div><dt><i data-icon="bread"></i>Food</dt><dd>1 bread feeds 5 workers, and 1 cheese or smoked fish feeds 10. At least half of the food must be bread. People in cities also want pottery.</dd></div>
+        <div><dt><i data-icon="face"></i>Happiness</dt><dd>Happy people work better and stay loyal. Unhappy people work less, and in the end they leave. Parks and theaters help.</dd></div>
+        <div><dt><i data-icon="chest"></i>Storage</dt><dd>What doesn't fit into your silos spoils, so raise them in time.</dd></div>
+        <div><dt><i data-icon="sword"></i>Rivals</dt><dd>Crystals and statues give your towns offense, watchtowers give them defense. With enough offense, your riders can win over whole towns.</dd></div>
+      </dl>
+      <figure>
+        <img src="./images/winter.jpg" width="1280" height="720" loading="lazy" alt="The same city in winter, with snow on the roofs and light in the windows" />
+        <figcaption>
+          <h3>Seasons</h3><p>Each lasts 6 rounds. In winter little grows, everybody needs firewood, and the water near the shore freezes. Bring your ships into a harbor before that.</p>
+          <h3>Bad weather</h3><p>Fires, floods, high waves and tornados cause damage. Repairs cost half of the price.</p>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="controls">
+      <h2>Controls</h2>
+      <table>
+        <tr><th scope="row">Move the map</th><td>Drag</td></tr>
+        <tr><th scope="row">Turn and tilt</th><td><kbd>Shift</kbd> + drag</td></tr>
+        <tr><th scope="row">Zoom</th><td>Scroll</td></tr>
+        <tr><th scope="row">See what something does</th><td>Point at it</td></tr>
+        <tr><th scope="row">Open a town, worker, harbor or ship</th><td>Click it</td></tr>
+        <tr><th scope="row">Cancel a selection</th><td><kbd>Esc</kbd></td></tr>
+        <tr><th scope="row">Open the menu</th><td><kbd>Esc</kbd> when nothing is selected</td></tr>
+      </table>
+    </section>
+
+    <section id="wifi">
+      <h2>Play over WiFi</h2>
+      <p>Everybody can play at their own computer, as long as all are on the same WiFi. This doesn't work from the website: one of you, the host, has to run the game on their own Mac or Linux computer.</p>
+      <ol>
+        <li>The host <a href="https://github.com/afaisst/SailorsOfTheWorld2/archive/refs/heads/main.zip">downloads the game</a>, unpacks it, double-clicks <code>start.command</code> and chooses <b>WiFi</b> on the start screen.</li>
+        <li>The others open the address shown there, in any browser. They have nothing to install.</li>
+        <li>The host chooses the map and presses <b>Play!</b> once everybody is in the list.</li>
+      </ol>
+      <p>If the Mac blocks <code>start.command</code> the first time, allow it under System Settings, Privacy &amp; Security, <b>Open Anyway</b>.</p>
+    </section>
+
+    <section id="saving">
+      <h2>Saving</h2>
+      <p>At one computer, the game saves itself after every step, and <b>Continue the last game</b> on the start screen goes on with it. To keep several games, choose <b>Save game</b> in the menu and give each one a name. Saved games stay in the browser and at the address where you played.</p>
+      <p>Games over WiFi are saved on the host's computer.</p>
+      <p>If the game doesn't run smoothly, set <b>Graphics</b> in the menu to <b>Fast</b>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>All rules, prices and numbers are in the <a href="https://github.com/afaisst/SailorsOfTheWorld2/blob/main/MANUAL.md">detailed manual</a>.</p>
+    <p><a class="button" href="./">Play the game</a></p>
+  </footer>
+  <script type="module" src="./src/howto.js"></script>
+</body>
+</html>

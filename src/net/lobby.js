@@ -50,7 +50,7 @@ export function createLobby(conn, palette, does) {
   function draw(force = false) {
     if (menu.hidden) return; const { room, me, isHost, helper } = conn, wifi = mode === 'wifi', key = JSON.stringify([mode, room, helper, notice, conn.offline, making]); if (key === drawn && !force) return; drawn = key;
     const host = isHost && !playing() && !loading(); menu.dataset.net = !wifi ? 'one' : !helper || !room ? 'off' : playing() ? 'play' : host ? 'host' : 'guest';
-    box.hidden = !wifi; $('many').hidden = $('kingdoms').hidden = wifi; for (const k of fields) $(k).disabled = wifi && !host; quit.hidden = true; if (!making) { go.disabled = false; go.textContent = 'Play!'; } if (!wifi) return;
+    box.hidden = !wifi; $('many').hidden = $('kingdoms').hidden = wifi; for (const k of [...fields, 'shuffle']) $(k).disabled = wifi && !host; quit.hidden = true; if (!making) { go.disabled = false; go.textContent = 'Play!'; } if (!wifi) return;
     const typed = document.activeElement?.type === 'text' && box.contains(document.activeElement) ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null, warn = notice || (conn.offline ? 'No connection to the host\'s computer. Trying again …' : '');
     const top = warn ? [el('p', { className: 'lack', textContent: warn })] : [];
     if (!helper) { box.replaceChildren(...top, howTo()); return; } if (!room) { box.replaceChildren(...top, el('p', { textContent: 'Connecting …' })); return; }

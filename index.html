@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Sailors of the World 2</title>
+  <title>Sailors of the World</title>
   <link rel="stylesheet" href="./vendor/fonts/fredoka.css" />
   <link rel="stylesheet" href="./css/play.css" />
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
@@ -28,27 +28,27 @@
   <div id="turn" hidden><div class="card"><h2></h2><p>Everybody else looks away.</p><button class="go" type="button">Show my map</button></div></div>
   <div id="menu">
     <form class="card">
-      <h1>Sailors of the World 2</h1>
+      <h1>Sailors of the World</h1>
       <p>Settle the main island, then sail into the fog.</p>
       <div id="mode" role="radiogroup" aria-label="How to play">
         <label title="All players take turns at this computer."><input type="radio" name="mode" value="one" checked /><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>One computer</label>
         <label title="Everybody plays at their own computer in the same WiFi."><input type="radio" name="mode" value="wifi" /><svg viewBox="0 0 24 24"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13.2a9 9 0 0 1 12 0M9.3 16.8a4 4 0 0 1 5.4 0M12 20v.01" /></svg>WiFi</label>
       </div>
       <div id="net" hidden></div>
-      <label id="many">Players <select id="count"><option>2</option><option>3</option><option>4</option></select></label>
+      <div id="many" class="line"><span class="what" title="Players: 2 to 4 kingdoms take turns. Each has a name and a color.">Players</span> <span class="step"><button id="fewer" type="button" title="Remove a player" aria-label="Remove a player">−</button><output id="players">2</output><button id="more" type="button" title="Add a player" aria-label="Add a player">+</button></span><input id="count" type="hidden" value="2" /></div>
       <div id="kingdoms"></div>
-      <label>Map <select id="kind"></select></label>
-      <label>Islands <span class="slide"><small>few</small><input id="isles" type="range" min="0" max="1" step="0.1" value="0.5" /><small>many</small></span></label>
-      <label>Water in the land <span class="slide"><small>little</small><input id="water" type="range" min="0" max="1" step="0.1" value="0.5" /><small>much</small></span></label>
-      <label>Mountainous <span class="slide"><small>little</small><input id="mountains" type="range" min="0" max="1" step="0.1" value="0.5" /><small>much</small></span></label>
-      <label>High plateaus <span class="slide"><small>none</small><input id="upland" type="range" min="0" max="1" step="0.1" value="1" /><small>many</small></span></label>
-      <label>Points to win <input id="win" type="number" min="3" max="20" value="10" /></label>
-      <label>Bad weather <select id="weather"><option value="easy">easy</option><option value="medium" selected>medium</option><option value="hard">hard</option></select></label>
-      <label>World number <input id="seed" type="number" min="1" /></label>
-      <div id="world"><canvas id="chart" width="560" height="560"></canvas><p id="rule"></p>
+      <label><span class="what" title="Map: Islands: a smaller main island with many others around it.&#10;Continent: one large land. Points alone win here.&#10;Mixed: a large island with lakes, and other islands around it.">Map</span> <select id="kind"></select></label>
+      <label><span class="what" title="Islands: how many lie across the deep sea, where only ships can go. On the maps Islands and Mixed, you need a town on one of them to win.">Islands</span> <span class="slide"><small>few</small><input id="isles" type="range" min="0" max="1" step="0.1" value="0.5" /><small>many</small></span></label>
+      <label><span class="what" title="Water in the land: with little, the main island is one large piece. With much, it is smaller and more ragged, with more islands close by across narrow water.">Water in the land</span> <span class="slide"><small>little</small><input id="water" type="range" min="0" max="1" step="0.1" value="0.5" /><small>much</small></span></label>
+      <label><span class="what" title="Mountainous: how long and wide the mountain ranges are. Mountains have stone, but they are in the way of towns and roads, and they get snow first.">Mountainous</span> <span class="slide"><small>little</small><input id="mountains" type="range" min="0" max="1" step="0.1" value="0.5" /><small>much</small></span></label>
+      <label><span class="what" title="High plateaus: large, high plains on the main island. You can build on top, but snow comes earlier and stays longer than by the sea.">High plateaus</span> <span class="slide"><small>none</small><input id="upland" type="range" min="0" max="1" step="0.1" value="1" /><small>many</small></span></label>
+      <label><span class="what" title="Points to win: 3 to 20. More points make a longer game.">Points to win</span> <input id="win" type="number" min="3" max="20" value="10" /></label>
+      <label><span class="what" title="Bad weather: how often it strikes, and how many tornados are at sea.&#10;Spring: floods.&#10;Summer: forest fires and droughts.&#10;Fall: heavy rain, floods, high waves and more tornados.&#10;Winter: blizzards.">Bad weather</span> <span class="slide"><small>easy</small><input id="weather" type="range" min="0" max="1" step="0.1" value="0.5" /><small>hard</small></span></label>
+      <div class="line"><label for="seed" class="what" title="World number: every number makes another random world. The same number with the same settings always makes the same one, so you can play it again or share it.">World number</label><span class="seed"><input id="seed" type="text" inputmode="numeric" maxlength="7" autocomplete="off" /><button id="shuffle" type="button" title="Another world" aria-label="Another world"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" /><path d="M8.2 8.2v.01M15.8 8.2v.01M12 12v.01M8.2 15.8v.01M15.8 15.8v.01" /></svg></button></span></div>
+      <div id="world"><div id="paper"><canvas id="chart" width="560" height="560" title="Yellow land is low, red land is high. The lines join places of the same height."></canvas><span id="heights" hidden>Heights …</span></div><p id="rule"></p>
         <button id="resume" type="button" hidden>Continue the last game</button>
         <button id="saved" type="button" hidden>Open a saved game</button>
-        <a id="maker" href="./map.html">Map maker</a></div>
+        <p id="links"><a href="./howto.html" target="_blank" rel="noopener">How to play</a><a id="maker" href="./map.html">Map maker</a></p></div>
       <button class="go">Play!</button>
       <button id="quit" type="button" hidden></button>
       <p id="lost" role="alert" hidden>Sorry, this saved game can't be opened at the moment. Nothing in it was changed, and it is kept even if you start a new game.</p>
